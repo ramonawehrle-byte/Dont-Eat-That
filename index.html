@@ -1,0 +1,2780 @@
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Don't Eat That!</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+
+<style>
+/* ============================================================
+   DON'T EAT THAT! — comic-sticker arcade skin
+   Single committed visual world (bright cartoon cabinet screen),
+   so palette is painted explicitly rather than theme-switched.
+   ============================================================ */
+:root{
+  --ink:#241934;
+  --paper:#FFF3E4;
+  --paper-panel:#FFFFFF;
+  --paper-deep:#2B1B44;
+  --pink:#FF5D9E;
+  --pink-deep:#E23F82;
+  --yellow:#FFC93C;
+  --yellow-deep:#F0A500;
+  --blue:#3EC6E0;
+  --blue-deep:#1FA6C4;
+  --green:#6FCF6F;
+  --green-deep:#4CAF50;
+  --red:#FF5252;
+  --red-deep:#D63B3B;
+  --line:var(--ink);
+  --shadow-off:4px;
+}
+
+*{box-sizing:border-box;}
+html,body{height:100%;}
+body{
+  margin:0;
+  background:var(--paper);
+  color:var(--ink);
+  font-family:'Nunito',system-ui,sans-serif;
+  overflow:hidden;
+  overscroll-behavior:none;
+  -webkit-user-select:none;
+  user-select:none;
+  touch-action:none;
+  -webkit-tap-highlight-color:transparent;
+}
+h1,h2,h3,.display{
+  font-family:'Fredoka',system-ui,sans-serif;
+  text-wrap:balance;
+  margin:0;
+}
+button{font-family:inherit;}
+
+/* halftone comic backdrop */
+.halftone-bg{
+  position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:radial-gradient(var(--ink) 1.4px, transparent 1.4px);
+  background-size:22px 22px;
+  opacity:.06;
+}
+
+#app{
+  position:relative;
+  width:100%;
+  height:100dvh;
+  min-height:100dvh;
+  overflow:hidden;
+  isolation:isolate;
+}
+
+.screen{
+  position:absolute;inset:0;
+  display:none;
+  flex-direction:column;
+  align-items:center;
+  z-index:1;
+}
+.screen.active{display:flex;}
+
+/* ---------- comic building blocks ---------- */
+.panel{
+  background:var(--paper-panel);
+  border:3px solid var(--line);
+  border-radius:22px;
+  box-shadow: var(--shadow-off) var(--shadow-off) 0 var(--line);
+}
+.btn{
+  font-family:'Fredoka',sans-serif;
+  font-weight:600;
+  font-size:1.15rem;
+  letter-spacing:.02em;
+  color:var(--ink);
+  background:var(--yellow);
+  border:3px solid var(--line);
+  border-radius:999px;
+  padding:.9em 1.8em;
+  box-shadow: var(--shadow-off) var(--shadow-off) 0 var(--line);
+  cursor:pointer;
+  transform:translate(0,0);
+  transition:transform .08s ease, box-shadow .08s ease;
+}
+.btn:active{
+  transform:translate(var(--shadow-off),var(--shadow-off));
+  box-shadow:0 0 0 var(--line);
+}
+.btn.btn-pink{background:var(--pink);color:#fff;}
+.btn.btn-blue{background:var(--blue);color:var(--ink);}
+.btn.btn-ghost{background:var(--paper-panel);}
+.eyebrow{
+  font-family:'Fredoka',sans-serif;
+  font-weight:600;
+  font-size:.78rem;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:var(--pink-deep);
+}
+
+/* ============================================================
+   START SCREEN
+   ============================================================ */
+#screen-start,#screen-password{justify-content:center;gap:1.6rem;padding:6vh 6vw;text-align:center;}
+.title-wrap{display:flex;flex-direction:column;gap:.5rem;align-items:center;}
+.title-emoji-row{font-size:2.6rem;line-height:1;margin-bottom:.2rem;filter:drop-shadow(2px 3px 0 rgba(0,0,0,.15));}
+#screen-start h1,#screen-password h1{
+  font-size:clamp(2.3rem,11vw,3.6rem);
+  color:var(--ink);
+  -webkit-text-stroke:2px var(--ink);
+  text-shadow:4px 5px 0 var(--pink), 4px 5px 0 var(--pink);
+  line-height:1.02;
+}
+#screen-start .subtitle,#screen-password .subtitle{
+  font-weight:800;
+  font-size:1.02rem;
+  color:var(--ink);
+  opacity:.75;
+  max-width:26em;
+}
+.start-critters{font-size:2.2rem;display:flex;gap:.9rem;margin-top:.4rem;}
+.start-critters span{display:inline-block;animation:idleBob 1.6s ease-in-out infinite;}
+.start-critters span:nth-child(2){animation-delay:.2s;}
+.start-critters span:nth-child(3){animation-delay:.4s;}
+.start-critters span:nth-child(4){animation-delay:.6s;}
+
+.password-form{display:flex;flex-direction:column;gap:.9rem;align-items:center;width:100%;max-width:280px;}
+.password-input{
+  width:100%;
+  font-family:'Fredoka',sans-serif;
+  font-weight:600;
+  font-size:1.1rem;
+  letter-spacing:.06em;
+  text-align:center;
+  color:var(--ink);
+  background:var(--paper-panel);
+  border:3px solid var(--line);
+  border-radius:999px;
+  padding:.75em 1em;
+  box-shadow:3px 3px 0 var(--line);
+}
+.password-input:focus{outline:3px solid var(--blue);outline-offset:2px;}
+.password-form .btn{width:100%;}
+.password-error{
+  font-weight:800;
+  font-size:.88rem;
+  color:var(--red-deep);
+  max-width:22em;
+}
+.password-error.shake{animation:inputShake .4s ease;}
+@keyframes inputShake{
+  0%,100%{transform:translateX(0);}
+  20%{transform:translateX(-7px);}
+  40%{transform:translateX(6px);}
+  60%{transform:translateX(-5px);}
+  80%{transform:translateX(3px);}
+}
+@keyframes idleBob{0%,100%{transform:translateY(0) rotate(-4deg);}50%{transform:translateY(-10px) rotate(4deg);}}
+
+/* ============================================================
+   CHARACTER SELECT
+   ============================================================ */
+#screen-select{padding:5vh 6vw 4vh;gap:1.2rem;justify-content:flex-start;overflow-y:auto;}
+#screen-select h2{font-size:clamp(1.7rem,7vw,2.4rem);margin-top:.6rem;}
+#screen-select .subtitle{font-weight:800;opacity:.7;font-size:.92rem;margin-top:-.6rem;}
+.card-grid{
+  display:grid;
+  grid-template-columns:1fr;
+  gap:1rem;
+  width:100%;
+  max-width:420px;
+  margin-top:.6rem;
+}
+@media (min-width:520px){.card-grid{grid-template-columns:repeat(2,1fr);max-width:640px;}}
+@media (min-width:900px){.card-grid{grid-template-columns:repeat(4,1fr);max-width:1040px;}}
+.char-card{
+  background:var(--paper-panel);
+  border:3px solid var(--line);
+  border-radius:24px;
+  box-shadow:var(--shadow-off) var(--shadow-off) 0 var(--line);
+  padding:1.1rem .9rem 1.3rem;
+  display:flex;flex-direction:column;align-items:center;gap:.4rem;
+  cursor:pointer;
+  transition:transform .12s ease, box-shadow .12s ease;
+}
+.char-card:active{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--line);}
+.char-card .card-face{font-size:3.4rem;line-height:1;animation:dogWag 2.1s ease-in-out infinite;}
+/* each animal's card idle motion hints at its personality before you
+   even pick it: dog=friendly wag, unicorn=dainty twinkle, cat=sassy
+   sway, dino=clumsy wobble */
+.char-card:nth-child(2) .card-face{animation:unicornTwinkle 2.4s ease-in-out infinite;animation-delay:.15s;}
+.char-card:nth-child(3) .card-face{animation:catSway 2.6s ease-in-out infinite;animation-delay:.3s;}
+.char-card:nth-child(4) .card-face{animation:dinoWobble 1.8s ease-in-out infinite;animation-delay:.45s;}
+@keyframes dogWag{0%,100%{transform:translateY(0) rotate(-4deg);}50%{transform:translateY(-10px) rotate(4deg);}}
+@keyframes unicornTwinkle{0%,100%{transform:translateY(0) scale(1) rotate(-2deg);}50%{transform:translateY(-7px) scale(1.06) rotate(2deg);}}
+@keyframes catSway{0%,100%{transform:translateX(0) rotate(-7deg);}50%{transform:translateX(4px) rotate(7deg);}}
+@keyframes dinoWobble{0%,100%{transform:translateY(0) rotate(-10deg);}50%{transform:translateY(-6px) rotate(11deg);}}
+.char-card h3{font-size:1.15rem;}
+.char-card .flavor{font-size:.82rem;font-weight:700;opacity:.7;text-align:center;line-height:1.3;min-height:2.4em;}
+.char-card .correct-tag{
+  font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;
+  background:var(--yellow);border:2px solid var(--line);border-radius:999px;padding:.25em .7em;
+}
+/* SIGNATURE MOVE — a preview of each animal's Dance Party celebration,
+   shown on its select-screen card (see the "DANCE PARTY" script section
+   for the actual celebration this is teasing) */
+.signature-move{margin-top:.35rem;display:flex;flex-direction:column;align-items:center;gap:.15rem;}
+.signature-label{
+  font-family:'Fredoka',sans-serif;font-size:.6rem;font-weight:700;
+  letter-spacing:.14em;text-transform:uppercase;color:var(--pink-deep);opacity:.7;
+}
+.signature-name{font-family:'Fredoka',sans-serif;font-size:.85rem;font-weight:700;color:var(--ink);}
+/* tiny recurring preview animation — its own element/property (not the
+   card-face's transform channel) so it can't fight the card's idle
+   wag/twinkle/sway/wobble animation */
+.signature-preview{display:inline-block;animation:signaturePreviewPulse 2.6s ease-in-out infinite;}
+@keyframes signaturePreviewPulse{
+  0%,78%,100%{transform:scale(1) rotate(0deg);}
+  87%{transform:scale(1.5) rotate(-16deg);}
+  94%{transform:scale(1.2) rotate(10deg);}
+}
+
+/* ============================================================
+   GAME SCREEN
+   ============================================================ */
+#screen-game{inset:0;}
+#hud{
+  position:relative;z-index:5;
+  width:100%;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:max(10px,env(safe-area-inset-top)) 14px 8px;
+  gap:8px;
+  font-family:'Fredoka',sans-serif;
+}
+.hud-chip{
+  background:var(--paper-panel);
+  border:3px solid var(--line);
+  border-radius:999px;
+  padding:.35em .8em;
+  box-shadow:3px 3px 0 var(--line);
+  font-weight:600;
+  font-size:.95rem;
+  display:flex;align-items:center;gap:.3em;
+  white-space:nowrap;
+}
+#hearts{font-size:1.05rem;letter-spacing:.05em;}
+#scoreLabel{font-variant-numeric:tabular-nums;color:var(--pink-deep);}
+#levelLabel{color:var(--blue-deep);}
+
+#playArea{
+  position:relative;
+  flex:1;
+  width:100%;
+  overflow:hidden;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(62,198,224,.20), transparent 60%),
+    radial-gradient(ellipse at 20% 90%, rgba(255,93,158,.18), transparent 55%),
+    var(--paper);
+}
+
+.falling-item{
+  position:absolute;top:0;left:0;
+  font-size:2.1rem;
+  line-height:1;
+  will-change:transform;
+  filter:drop-shadow(1px 2px 0 rgba(0,0,0,.18));
+  pointer-events:none;
+}
+.falling-item.golden{
+  font-size:2.5rem;
+  filter:
+    drop-shadow(0 0 6px var(--yellow))
+    drop-shadow(0 0 12px var(--yellow-deep))
+    drop-shadow(1px 2px 0 rgba(0,0,0,.2));
+  animation:goldenPulse 1s ease-in-out infinite;
+}
+@keyframes goldenPulse{0%,100%{filter:drop-shadow(0 0 6px var(--yellow)) drop-shadow(0 0 10px var(--yellow-deep));}50%{filter:drop-shadow(0 0 14px var(--yellow)) drop-shadow(0 0 22px var(--yellow-deep));}}
+.golden-ring{
+  position:absolute;top:50%;left:50%;
+  width:150%;height:150%;
+  transform:translate(-50%,-50%);
+  border-radius:50%;
+  border:2px dashed var(--yellow-deep);
+  opacity:.8;
+  animation:ringSpin 2.2s linear infinite;
+}
+@keyframes ringSpin{to{transform:translate(-50%,-50%) rotate(360deg);}}
+.falling-item.hazard{
+  filter:
+    drop-shadow(0 0 6px var(--red))
+    drop-shadow(0 0 10px var(--red-deep))
+    drop-shadow(1px 2px 0 rgba(0,0,0,.25));
+  animation:hazardPulse .5s ease-in-out infinite;
+}
+@keyframes hazardPulse{0%,100%{filter:drop-shadow(0 0 6px var(--red)) drop-shadow(0 0 9px var(--red-deep));}50%{filter:drop-shadow(0 0 12px var(--red)) drop-shadow(0 0 18px var(--red-deep));}}
+
+/* wind gust: cheap CSS-only "speed lines" overlay, toggled by class —
+   sits behind fallingLayer/character since it gets no z-index (paints
+   first among the auto-stacked children, in DOM/tree order) */
+#playArea.gusting-right::before,#playArea.gusting-left::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(100deg, transparent 0 34px, rgba(255,255,255,.4) 34px 40px);
+  opacity:.55;
+  animation:windStreakRight .7s linear infinite;
+}
+#playArea.gusting-left::before{animation-name:windStreakLeft;}
+@keyframes windStreakRight{from{background-position-x:0;}to{background-position-x:-148px;}}
+@keyframes windStreakLeft{from{background-position-x:0;}to{background-position-x:148px;}}
+
+/* frenzy: a pulsing red vignette (::after, so it can coexist with the
+   wind streaks' ::before without clashing) */
+#playArea.frenzy::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  box-shadow:inset 0 0 70px 18px rgba(255,40,40,.4);
+  animation:frenzyPulse .55s ease-in-out infinite;
+}
+@keyframes frenzyPulse{0%,100%{opacity:.55;}50%{opacity:1;}}
+
+/* Dance Party "camera moves closer to the animal" — a gentle zoom on
+   the whole play area, anchored low so the character stays the focal
+   point. Safe alongside .shake (that uses `animation`, this uses
+   `transition`, and the two only ever combine for dino's flourish-time
+   stomp shake, which is a brief unrelated jiggle on top of the zoom). */
+#playArea.dance-zoom{
+  transform:scale(1.12);
+  /* anchored near the very bottom (not 80%) so the zoom expands mostly
+     upward — the dance reveals legs/feet extending below the body, and
+     an origin any higher pushes those new elements below the viewport */
+  transform-origin:50% 97%;
+  transition:transform .4s cubic-bezier(.2,.8,.3,1);
+}
+
+/* ---------- the animal ---------- */
+#character{
+  position:absolute;
+  bottom:16px;
+  left:0;
+  width:118px;height:140px;
+  transform:translateX(0);
+  will-change:transform;
+}
+.char-inner{position:relative;width:100%;height:100%;}
+.char-inner.squash{animation:squashStretch .3s ease-out;}
+@keyframes squashStretch{
+  0%{transform:scale(1,1) rotate(0);}
+  28%{transform:scale(1.34,.68) rotate(-4deg);}
+  55%{transform:scale(.88,1.16) rotate(3deg);}
+  78%{transform:scale(1.06,.95) rotate(-1deg);}
+  100%{transform:scale(1,1) rotate(0);}
+}
+.char-inner.lean-left{transform:rotate(-8deg);}
+.char-inner.lean-right{transform:rotate(8deg);}
+
+/* hop-dodge: a quick vertical hop out of the mouth-height hit zone —
+   deliberately NOT a full jump/platform system, just enough air-time to
+   duck a hazard (or a hazard "wall" pattern with no safe lane) at the
+   cost of not being able to catch anything while airborne */
+.char-inner.hop{animation:hopDodge .38s cubic-bezier(.3,.6,.3,1);}
+@keyframes hopDodge{
+  0%{transform:translateY(0) scale(1,1);}
+  25%{transform:translateY(-14px) scale(1.05,.92);}
+  55%{transform:translateY(-52px) scale(.92,1.08);}
+  80%{transform:translateY(-18px) scale(1.04,.94);}
+  100%{transform:translateY(0) scale(1,1);}
+}
+
+/* ============================================================
+   DANCE PARTY — per-character signature dances. Each animal gets
+   three phases, all driven by JS toggling classes named from its
+   danceAnimation config value (see triggerDanceParty/finishDancePhase
+   in the script): a looping .dance-<id> for the main routine, a one-
+   shot .dance-flourish-<id> for the mid-routine spin/turn/jump/stomp,
+   and a one-shot .dance-final-<id> for the funny final pose. A shared
+   .dance-quirk class (5% chance, rolled once per party) tweaks any of
+   the three phases for that rare comedic variant.
+   ============================================================ */
+
+/* 🐶 Dog — THE WIGGLE: rapid butt wiggle, independent floppy ears,
+   tongue flapping, front paws going their own way, then a big spin. */
+.char-inner.dance-dog{animation:danceDogWiggle .35s ease-in-out infinite;}
+@keyframes danceDogWiggle{0%,100%{transform:rotate(-6deg) translateX(-3px) scaleX(.86);}50%{transform:rotate(6deg) translateX(3px) scaleX(.86);}}
+/* breakdance footwork: legs kick out in a scissor/pedal motion while the
+   spin flourish below doubles as the classic breakdance backspin */
+.char-inner.dance-dog .leg-back{animation:dogLegKickA .3s ease-in-out infinite;}
+.char-inner.dance-dog .leg-front{animation:dogLegKickB .3s ease-in-out infinite .15s;}
+@keyframes dogLegKickA{0%,100%{transform:rotate(-18deg) translateY(0);}50%{transform:rotate(26deg) translateY(-7px);}}
+@keyframes dogLegKickB{0%,100%{transform:rotate(18deg) translateY(-7px);}50%{transform:rotate(-26deg) translateY(0);}}
+.char-inner.dance-dog .body{animation:danceDogButt .3s ease-in-out infinite;}
+@keyframes danceDogButt{0%,100%{transform:translateX(-50%) rotate(-9deg);}50%{transform:translateX(-50%) rotate(9deg);}}
+.char-inner.dance-dog .ear-left{animation:danceDogEarL .32s ease-in-out infinite;}
+.char-inner.dance-dog .ear-right{animation:danceDogEarR .32s ease-in-out infinite .08s;}
+@keyframes danceDogEarL{0%,100%{transform:rotate(-18deg) translateY(0);}50%{transform:rotate(-32deg) translateY(-6px);}}
+@keyframes danceDogEarR{0%,100%{transform:rotate(18deg) translateY(0);}50%{transform:rotate(32deg) translateY(-6px);}}
+.char-inner.dance-dog .tongue{opacity:1;animation:danceDogTongue .25s linear infinite;}
+@keyframes danceDogTongue{0%,100%{transform:translateX(-50%) rotate(-22deg);}50%{transform:translateX(-50%) rotate(22deg);}}
+.char-inner.dance-dog .arm-left{animation:danceDogArmL .3s ease-in-out infinite;}
+.char-inner.dance-dog .arm-right{animation:danceDogArmR .3s ease-in-out infinite .15s;}
+@keyframes danceDogArmL{0%,100%{transform:rotate(32deg);}50%{transform:rotate(75deg);}}
+@keyframes danceDogArmR{0%,100%{transform:rotate(-32deg);}50%{transform:rotate(-75deg);}}
+
+.char-inner.dance-flourish-dog{animation:danceDogSpin .7s ease-in-out;}
+@keyframes danceDogSpin{0%{transform:rotate(0deg) scale(1);}50%{transform:rotate(360deg) scale(1.1);}100%{transform:rotate(360deg) scale(1);}}
+/* 5% quirk: spins too far and gets briefly dizzy */
+.char-inner.dance-quirk.dance-flourish-dog{animation:danceDogSpinDizzy 1s ease-in-out;}
+@keyframes danceDogSpinDizzy{0%{transform:rotate(0deg);}60%{transform:rotate(540deg);}80%{transform:rotate(500deg) translateX(4px);}100%{transform:rotate(520deg) translateX(-3px);}}
+.char-inner.dance-quirk.dance-flourish-dog .eye{height:8px;}
+
+.char-inner.dance-final-dog{animation:danceDogFinal .5s ease-out forwards;}
+@keyframes danceDogFinal{0%{transform:scale(1) rotate(0);}60%{transform:scale(1.18,.9) rotate(-4deg);}100%{transform:scale(1.05,1) rotate(0);}}
+/* breakdance freeze: one leg kicked up, weight on the other — the classic
+   B-boy finishing pose */
+.char-inner.dance-final-dog .leg-front{animation:dogLegFreeze .45s ease-out forwards;}
+@keyframes dogLegFreeze{0%{transform:rotate(0) translateY(0);}100%{transform:rotate(-75deg) translateY(-16px);}}
+.char-inner.dance-final-dog .leg-back{animation:dogLegFreezeBack .45s ease-out forwards;}
+@keyframes dogLegFreezeBack{0%{transform:rotate(0);}100%{transform:rotate(12deg);}}
+
+/* 🐱 Cat — FLAMENCO FURY: exaggerated paw stomping, dramatic head/body
+   turns, tail snapping like a fan, narrowed intense stare, then a
+   whip-turn into a dramatic freeze. */
+.char-inner.dance-cat{animation:danceCatStomp .32s ease-in-out infinite;}
+@keyframes danceCatStomp{
+  0%,100%{transform:translateY(0) rotate(-4deg) scaleX(.86);}
+  25%{transform:translateY(-9px) rotate(4deg) scaleX(.86);}
+  50%{transform:translateY(0) rotate(-7deg) scaleX(.86);}
+  75%{transform:translateY(-5px) rotate(5deg) scaleX(.86);}
+}
+.char-inner.dance-cat .head{animation:danceCatHeadTurn .64s ease-in-out infinite;}
+@keyframes danceCatHeadTurn{0%,100%{transform:translateX(-50%) rotate(-7deg);}50%{transform:translateX(-50%) rotate(7deg);}}
+.char-inner.dance-cat .eye{height:10px;}
+.char-inner.dance-cat .tail{animation:danceCatTail .28s ease-in-out infinite;}
+@keyframes danceCatTail{0%,100%{transform:rotate(-32deg);}50%{transform:rotate(32deg);}}
+.char-inner.dance-cat .arm-left{animation:danceCatArmL .3s ease-in-out infinite;}
+.char-inner.dance-cat .arm-right{animation:danceCatArmR .3s ease-in-out infinite .15s;}
+@keyframes danceCatArmL{0%,100%{transform:rotate(32deg) translateY(0);}50%{transform:rotate(-14deg) translateY(-9px);}}
+@keyframes danceCatArmR{0%,100%{transform:rotate(-32deg) translateY(0);}50%{transform:rotate(14deg) translateY(-9px);}}
+/* visible flamenco footwork, offset from the arm-stomp rhythm */
+.char-inner.dance-cat .leg-back{animation:catLegStompA .32s ease-in-out infinite;}
+.char-inner.dance-cat .leg-front{animation:catLegStompB .32s ease-in-out infinite .16s;}
+@keyframes catLegStompA{0%,100%{transform:translateY(0);}40%{transform:translateY(-10px);}55%{transform:translateY(2px);}}
+@keyframes catLegStompB{0%,100%{transform:translateY(2px);}40%{transform:translateY(0);}55%{transform:translateY(-10px);}}
+/* the belly-circling swirl */
+.char-inner.dance-cat .belly-swirl{animation:catBellySwirl .5s linear infinite;}
+@keyframes catBellySwirl{from{transform:translate(-50%,-50%) rotate(0deg);}to{transform:translate(-50%,-50%) rotate(360deg);}}
+
+.char-inner.dance-flourish-cat{animation:danceCatTurn .8s ease-in-out;}
+@keyframes danceCatTurn{0%{transform:rotate(0deg) scale(1);}50%{transform:rotate(-360deg) scale(1.08);}100%{transform:rotate(-360deg) scale(1);}}
+
+.char-inner.dance-final-cat{animation:danceCatFreeze .4s ease-out forwards;}
+@keyframes danceCatFreeze{0%{transform:scale(1);}60%{transform:scale(1.12,.94) rotate(-6deg);}100%{transform:scale(1.03,1) rotate(-4deg);}}
+/* 5% quirk: instead of a triumphant freeze, ends by staring flatly at
+   the player with an unimpressed expression */
+.char-inner.dance-quirk.dance-final-cat{animation:danceCatFreeze .4s ease-out forwards;}
+.char-inner.dance-quirk.dance-final-cat .eye{height:6px;}
+.char-inner.dance-quirk.dance-final-cat .mouth{width:22px;height:6px;border-radius:3px;}
+
+/* 🦄 Unicorn — RAINBOW TWERK: silly, non-sexual cartoon rump-bouncing,
+   rainbow tail, horn flashing on the beat, huge happy eyes, a tiny
+   final jump into a huge rainbow particle burst (see finishDancePhase). */
+.char-inner.dance-unicorn{animation:danceUnicornTwerk .3s ease-in-out infinite;}
+@keyframes danceUnicornTwerk{
+  0%,100%{transform:translateY(0) scaleY(1) scaleX(.86);}
+  30%{transform:translateY(4px) scaleY(.92) scaleX(.86);}
+  55%{transform:translateY(-6px) scaleY(1.06) scaleX(.86);}
+}
+.char-inner.dance-unicorn .body{animation:danceUnicornRump .28s ease-in-out infinite;}
+@keyframes danceUnicornRump{0%,100%{transform:translateX(-50%) translateY(0);}50%{transform:translateX(-50%) translateY(7px);}}
+/* the oversized rump is the whole point — a big, unmistakable twerk */
+.char-inner.dance-unicorn .rump{animation:uniRumpTwerk .28s ease-in-out infinite;}
+@keyframes uniRumpTwerk{0%,100%{transform:translateY(0) rotate(-5deg) scale(1);}50%{transform:translateY(11px) rotate(7deg) scale(1.05,.94);}}
+.char-inner.dance-unicorn .horn{animation:danceUnicornHornFlash .3s ease-in-out infinite;}
+@keyframes danceUnicornHornFlash{0%,100%{filter:drop-shadow(0 0 5px var(--yellow));}50%{filter:drop-shadow(0 0 16px var(--yellow)) drop-shadow(0 0 24px var(--pink));}}
+.char-inner.dance-unicorn .tail{animation:danceUnicornTail .22s ease-in-out infinite;}
+@keyframes danceUnicornTail{0%,100%{transform:rotate(-35deg) scaleY(1);}50%{transform:rotate(35deg) scaleY(1.15);}}
+.char-inner.dance-unicorn .eye{height:34px;}
+.char-inner.dance-unicorn .leg-back,.char-inner.dance-unicorn .leg-front{animation:uniLegBounce .28s ease-in-out infinite;}
+.char-inner.dance-unicorn .leg-front{animation-delay:.14s;}
+@keyframes uniLegBounce{0%,100%{transform:translateY(0);}50%{transform:translateY(-5px);}}
+
+.char-inner.dance-flourish-unicorn{animation:danceUnicornJump .5s ease-out;}
+@keyframes danceUnicornJump{0%{transform:translateY(0);}40%{transform:translateY(-30px) scale(1.1,.92);}70%{transform:translateY(4px) scale(.94,1.08);}100%{transform:translateY(0);}}
+
+.char-inner.dance-final-unicorn{animation:danceUnicornFinal .5s ease-out forwards;}
+@keyframes danceUnicornFinal{0%{transform:scale(1);}60%{transform:scale(1.2);}100%{transform:scale(1.06);}}
+/* unicorn's 5% quirk (absurdly excessive rainbow explosion) is a pure
+   particle-count difference — see finishDancePhase() — no CSS needed */
+
+/* 🦖 Dino — PREHISTORIC SHUFFLE: huge body + tiny arms + genuinely
+   quick footwork, tail counterbalancing, then a dramatic final stomp
+   that briefly shakes the whole screen. */
+.char-inner.dance-dino{animation:danceDinoShuffle .22s steps(2) infinite;}
+@keyframes danceDinoShuffle{0%,100%{transform:translateX(-5px) rotate(-3deg) scaleX(.86);}50%{transform:translateX(5px) rotate(3deg) scaleX(.86);}}
+.char-inner.dance-dino .arm-left{animation:danceDinoArmL .22s ease-in-out infinite;}
+.char-inner.dance-dino .arm-right{animation:danceDinoArmR .22s ease-in-out infinite .1s;}
+@keyframes danceDinoArmL{0%,100%{transform:rotate(32deg);}50%{transform:rotate(62deg);}}
+@keyframes danceDinoArmR{0%,100%{transform:rotate(-32deg);}50%{transform:rotate(-62deg);}}
+.char-inner.dance-dino .body{animation:danceDinoHop .44s ease-in-out infinite;}
+@keyframes danceDinoHop{0%,100%{transform:translateX(-50%) translateY(0);}50%{transform:translateX(-50%) translateY(-8px);}}
+/* the star of the show: fast, clearly alternating footwork */
+.char-inner.dance-dino .leg-back{animation:dinoLegBack .22s ease-in-out infinite;}
+.char-inner.dance-dino .leg-front{animation:dinoLegFront .22s ease-in-out infinite .1s;}
+@keyframes dinoLegBack{0%,100%{transform:translateY(0) rotate(-8deg);}50%{transform:translateY(-11px) rotate(11deg);}}
+@keyframes dinoLegFront{0%,100%{transform:translateY(-9px) rotate(9deg);}50%{transform:translateY(2px) rotate(-9deg);}}
+
+.char-inner.dance-flourish-dino{animation:danceDinoStomp .5s cubic-bezier(.3,.6,.3,1);}
+@keyframes danceDinoStomp{0%{transform:translateY(0) scale(1);}30%{transform:translateY(-24px) scale(1,1.06);}55%{transform:translateY(4px) scale(1.18,.82);}100%{transform:translateY(0) scale(1);}}
+/* 5% quirk: stomps even harder and looks briefly surprised at itself */
+.char-inner.dance-quirk.dance-flourish-dino{animation:danceDinoStompSurprised .6s cubic-bezier(.3,.6,.3,1);}
+@keyframes danceDinoStompSurprised{0%{transform:translateY(0) scale(1);}30%{transform:translateY(-34px) scale(1,1.1);}55%{transform:translateY(6px) scale(1.26,.74);}75%{transform:translateY(-4px) scale(1.05,.97);}100%{transform:translateY(0) scale(1);}}
+.char-inner.dance-quirk.dance-flourish-dino .eye{width:34px;height:38px;}
+
+.char-inner.dance-final-dino{animation:danceDinoFinal .5s ease-out forwards;}
+@keyframes danceDinoFinal{0%{transform:scale(1);}50%{transform:scale(1.15,.88);}100%{transform:scale(1.04,1);}}
+
+/* rare mid-dance "embarrassed pfft" — see playDanceFartJoke(); a
+   half-second sheepish flinch, purely visual */
+.char-inner.dance-embarrassed{animation:danceEmbarrassed .5s ease-in-out;}
+@keyframes danceEmbarrassed{0%,100%{transform:scale(1);}30%{transform:scale(.92,1.05) rotate(-3deg);}60%{transform:scale(1.05,.95) rotate(2deg);}}
+.char-inner.dance-embarrassed .cheek{opacity:1;background:rgba(255,90,90,.6);}
+
+/* level-up celebration: a wildly excessive triple backflip. three full
+   rotations (1080deg) for one stage cleared is exactly the kind of
+   over-the-top reaction this game is going for. */
+.char-inner.celebrate{animation:celebrateFlip 1.05s cubic-bezier(.3,.05,.35,1);z-index:5;}
+@keyframes celebrateFlip{
+  0%{transform:translateY(0) rotate(0deg) scale(1,1);}
+  10%{transform:translateY(10px) rotate(0deg) scale(1.24,.76);}
+  32%{transform:translateY(-98px) rotate(360deg) scale(.85,1.15);}
+  50%{transform:translateY(-108px) rotate(720deg) scale(.85,1.15);}
+  72%{transform:translateY(-46px) rotate(1000deg) scale(.95,1.05);}
+  88%{transform:translateY(8px) rotate(1080deg) scale(1.26,.74);}
+  100%{transform:translateY(0) rotate(1080deg) scale(1,1);}
+}
+
+.body{
+  position:absolute;bottom:0;left:50%;
+  width:64px;height:52px;
+  transform:translateX(-50%);
+  border-radius:50% 50% 46% 46%;
+  border:3.5px solid var(--line);
+  transition:width .18s ease, height .18s ease;
+}
+.body::after{ /* belly highlight */
+  content:"";position:absolute;left:50%;top:35%;width:55%;height:45%;
+  transform:translateX(-50%);
+  background:rgba(255,255,255,.35);
+  border-radius:50%;
+}
+.body.belly-1{width:76px;height:60px;}
+.body.belly-2{width:90px;height:70px;}
+.body.belly-3{width:104px;height:80px;}
+
+.head{
+  position:absolute;bottom:38px;left:50%;
+  width:96px;height:88px;
+  transform:translateX(-50%);
+  border-radius:52% 52% 50% 50%;
+  border:3.5px solid var(--line);
+  z-index:2;
+}
+.ear{position:absolute;width:26px;height:36px;border:3.5px solid var(--line);z-index:1;}
+.ear-left{left:-8px;top:-6px;border-radius:60% 40% 50% 50% / 70% 70% 30% 30%;transform:rotate(-18deg);}
+.ear-right{right:-8px;top:-6px;border-radius:40% 60% 50% 50% / 70% 70% 30% 30%;transform:rotate(18deg);}
+.ear-cat{width:28px;height:30px;border-radius:0;clip-path:polygon(50% 0%,0% 100%,100% 100%);}
+.ear-cat.ear-left{top:-16px;left:-2px;transform:rotate(-14deg);}
+.ear-cat.ear-right{top:-16px;right:-2px;transform:rotate(14deg);}
+.horn{
+  position:absolute;top:-34px;left:50%;
+  width:0;height:0;
+  transform:translateX(-50%) rotate(-6deg);
+  border-left:9px solid transparent;
+  border-right:9px solid transparent;
+  border-bottom:38px solid var(--yellow);
+  filter:drop-shadow(0 0 5px var(--yellow));
+  z-index:1;
+}
+.horn::after{
+  content:"";position:absolute;left:-9px;top:12px;
+  width:18px;height:18px;
+  border-left:9px solid transparent;border-right:9px solid transparent;
+  border-bottom:14px solid var(--yellow-deep);
+}
+.mane{position:absolute;top:-4px;left:-6px;width:34px;height:46px;z-index:0;opacity:.9;
+  background:linear-gradient(180deg,var(--pink),var(--blue) 50%,var(--yellow) 100%);
+  border-radius:50% 40% 40% 50%;
+  border:3px solid var(--line);
+}
+
+/* tiny T-Rex-style triceratops-adjacent back spikes, for the dino */
+.spikes{position:absolute;top:-13px;left:50%;transform:translateX(-50%);display:flex;gap:4px;z-index:1;}
+.spikes[hidden]{display:none;} /* .spikes' own display:flex otherwise beats the UA [hidden] rule */
+.spike{position:relative;width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-bottom:17px solid var(--line);}
+.spike::after{content:"";position:absolute;left:-5px;top:3px;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:12px solid var(--dino-c,#7FBF5E);}
+.spike:nth-child(2){transform:scale(1.18);}
+
+/* stubby short arms — the whole comedic point of the dino */
+.arm{position:absolute;top:6px;width:14px;height:24px;border:3px solid var(--line);border-radius:40% 60% 50% 50% / 60% 60% 40% 40%;z-index:0;}
+.arm-left{left:-6px;transform:rotate(32deg);}
+.arm-right{right:-6px;transform:rotate(-32deg);}
+.arm.dino{background:var(--dino-c,#7FBF5E);}
+.arm.dog{background:var(--dog-c,#E8935A);}
+.arm.cat{background:var(--cat-c,#8FA3C4);}
+
+/* tail — only cat and unicorn have one (hasTail), added specifically so
+   both can have a real "flamenco accessory" / "rainbow tail" prop to
+   animate during their Dance Party; a plain div in the body's own
+   coordinate space, same pattern as .arm */
+.tail{
+  position:absolute;bottom:10px;right:-9px;
+  width:12px;height:36px;
+  border:3px solid var(--line);
+  border-radius:50% 50% 40% 40%;
+  transform-origin:15% 92%;
+  z-index:0;
+}
+.tail.cat{background:var(--cat-c,#8FA3C4);}
+.tail.unicorn{background:linear-gradient(180deg,var(--pink),var(--blue) 55%,var(--yellow) 100%);}
+
+/* ---- Dance-only anatomy: legs/feet, oversized rump, belly-swirl,
+   side-turn snout. All hidden outside Dance Party (see triggerDanceParty/
+   endDanceParty) so they never affect normal gameplay silhouettes. */
+.legs{position:absolute;bottom:-20px;left:50%;transform:translateX(-50%);
+  display:flex;gap:22px;z-index:1;}
+.legs[hidden]{display:none;} /* .legs' own display:flex would otherwise beat [hidden] */
+.leg{position:relative;width:17px;height:26px;border:3.5px solid var(--line);
+  border-radius:40% 40% 46% 46%;transform-origin:50% 0%;}
+.leg .foot{position:absolute;bottom:-8px;left:-6px;width:27px;height:13px;
+  border:3px solid var(--line);border-radius:50% 50% 40% 40%;background:var(--line);}
+.leg.dog{background:var(--dog-c,#E8935A);}
+.leg.unicorn{background:var(--uni-c,#F3B6E8);}
+.leg.cat{background:var(--cat-c,#8FA3C4);}
+.leg.dino{background:var(--dino-c,#7FBF5E);}
+
+/* unicorn-only: the oversized twerking rump peeking out from behind the
+   body. Positioned in .char-inner's own coordinate space (it's a sibling
+   of .body, placed right before it in the markup) so plain document
+   order — not z-index — is what keeps it behind the body's circle. */
+.rump{position:absolute;bottom:-4px;left:80px;width:84px;height:78px;
+  border:3.5px solid var(--line);border-radius:55% 45% 48% 48%;}
+.rump.unicorn{background:linear-gradient(155deg,var(--uni-c,#F3B6E8),#E48FD8 75%);}
+/* a little sparkle "cutie mark" so it unmistakably reads as its own
+   celebrated shape rather than the body just looking lopsided */
+.rump.unicorn::after{content:"✨";position:absolute;left:50%;top:38%;
+  transform:translate(-50%,-50%);font-size:20px;}
+
+/* cat-only: a bold rotating pinwheel over the belly — high-contrast on
+   purpose (not a subtle highlight) so the spin instantly reads as "the
+   belly is circling" instead of blending into the fur. */
+.belly-swirl{position:absolute;left:50%;top:36%;width:38px;height:38px;
+  transform:translate(-50%,-50%);border-radius:50%;
+  background:repeating-conic-gradient(from 0deg,#fff 0deg 30deg,#FF9AC9 30deg 60deg);
+  border:2.5px solid var(--line);}
+
+/* a small protruding muzzle, shown only alongside .dance-turned so the
+   animal reads as turned to the side rather than facing the player */
+.snout{position:absolute;top:46px;right:-8px;width:24px;height:18px;
+  border:3.5px solid var(--line);border-radius:0 60% 55% 45%;z-index:2;}
+.snout.dog{background:var(--dog-c,#E8935A);}
+.snout.unicorn{background:var(--uni-c,#F3B6E8);}
+.snout.cat{background:var(--cat-c,#8FA3C4);}
+.snout.dino{background:var(--dino-c,#7FBF5E);}
+
+/* generic "turned to the side" face treatment, applied alongside every
+   .dance-<id> class (see triggerDanceParty) — deliberately uses only
+   opacity/position on elements with NO existing per-character dance
+   keyframe touching their own transform, so it never fights an
+   in-progress animation on the same element/property. */
+.char-inner.dance-turned .eyes{transform:translateX(-14%);}
+.char-inner.dance-turned .eye-left{opacity:.4;}
+.char-inner.dance-turned .ear-left{opacity:.55;}
+.char-inner.dance-turned .mouth-wrap{left:auto;right:16px;transform:none;}
+
+.eyes{position:absolute;top:26px;left:50%;transform:translateX(-50%);display:flex;gap:10px;z-index:3;}
+.eye{
+  width:26px;height:30px;background:#fff;border:3px solid var(--line);border-radius:50%;
+  display:flex;align-items:center;justify-content:center;overflow:hidden;
+}
+.pupil{width:11px;height:11px;background:var(--ink);border-radius:50%;transition:transform .08s ease;}
+
+/* character personalities baked into the resting face. these sit at the
+   same selector-specificity tier as the blink/panic/happy states below
+   and come first in the stylesheet, so a state always wins while it's
+   active and the personality trait is what shows the rest of the time. */
+.head.unicorn .eye{width:30px;height:34px;} /* zuckersüss: extra-big sweet eyes */
+.head.cat .eye{height:17px;border-radius:50% 50% 55% 55%;} /* sultry half-lid */
+.head.cat .pupil{transform:translateY(2px);}
+.head.dino .eye-left .pupil{transform:translate(-4.5px,1.5px);} /* derpy cross-eyes */
+.head.dino .eye-right .pupil{transform:translate(4.5px,-1.5px);}
+
+.char-inner.blink .eye{height:3px;}
+.char-inner.panic .eye{width:31px;height:36px;}
+.char-inner.panic .pupil{width:7px;height:7px;}
+.char-inner.happy .eye{height:14px;border-radius:50% 50% 60% 60%;}
+.char-inner.happy .pupil{transform:translateY(3px);}
+
+.mouth-wrap{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);z-index:4;}
+.mouth{
+  width:34px;height:14px;
+  background:var(--ink);
+  border-radius:0 0 16px 16px;
+  border:3px solid var(--line);
+  border-top:none;
+  position:relative;
+  transition:width .11s cubic-bezier(.34,2.2,.62,1), height .11s cubic-bezier(.34,2.2,.62,1), border-radius .11s ease;
+  overflow:visible;
+}
+.head.cat .mouth{border-radius:2px 0 22px 10px;} /* sassy little smirk */
+.char-inner.mouth-open .mouth{
+  width:98px;height:88px;
+  border-radius:0 0 50px 50px;
+  background:#7A2340;
+}
+.char-inner.mouth-open.golden-catch .mouth{width:116px;height:102px;border-radius:0 0 58px 58px;}
+.teeth{position:absolute;left:0;width:100%;height:9px;background:#fff;opacity:0;}
+.teeth-top{top:0;border-radius:0 0 3px 3px;clip-path:polygon(0 0,100% 0,90% 100%,80% 40%,70% 100%,60% 40%,50% 100%,40% 40%,30% 100%,20% 40%,10% 100%,0 40%);}
+.teeth-bottom{bottom:0;clip-path:polygon(0 100%,100% 100%,90% 0,80% 60%,70% 0,60% 60%,50% 0,40% 60%,30% 0,20% 60%,10% 0,0 60%);}
+.char-inner.mouth-open .teeth{opacity:1;}
+.tongue{
+  position:absolute;bottom:2px;left:50%;transform:translateX(-50%);
+  width:13px;height:9px;background:var(--pink);border-radius:50% 50% 60% 60%;
+  opacity:0;
+  transition:width .11s cubic-bezier(.34,2.2,.62,1), height .11s cubic-bezier(.34,2.2,.62,1);
+}
+.head.dog .tongue,.head.dino .tongue{opacity:1;} /* permanent happy/goofy tongue-peek */
+.char-inner.mouth-open .tongue{opacity:1;width:28px;height:16px;}
+
+.cheeks{position:absolute;top:52px;left:50%;transform:translateX(-50%);display:flex;justify-content:space-between;width:96px;z-index:1;pointer-events:none;}
+.cheek{width:16px;height:10px;border-radius:50%;background:rgba(255,120,150,.55);opacity:0;}
+.head.unicorn .cheek{opacity:.85;} /* zuckersüss: permanent rosy blush */
+.head.dog .cheek{opacity:.4;} /* dog's "mix of everything" gets a hint of it too */
+.char-inner.happy .cheek{opacity:1;}
+
+/* character palette — classes are applied directly to body/head/ear elements */
+.body.dog,.head.dog,.ear.dog{background:var(--dog-c,#E8935A);}
+.body.unicorn,.head.unicorn,.ear.unicorn{background:var(--uni-c,#F3B6E8);}
+.body.cat,.head.cat,.ear-cat.cat{background:var(--cat-c,#8FA3C4);}
+.body.dino,.head.dino{background:var(--dino-c,#7FBF5E);}
+
+/* cat's little glam bow — a collar accessory sitting right at the chin,
+   part of the "confident diva" look. Hung off the HEAD (not the body) as
+   ::after: .head already paints above .body (its own stacking context,
+   transform + z-index:2, wins over .body's transform-only/auto context),
+   so anchoring here is what actually keeps the bow visible instead of
+   hidden behind the head/body seam. */
+.head.cat::after{
+  content:"";position:absolute;bottom:-6px;left:50%;
+  transform:translateX(-50%);
+  width:22px;height:12px;
+  background:
+    radial-gradient(circle at 50% 50%, var(--pink-deep) 0 3px, transparent 3.5px),
+    var(--pink);
+  clip-path:polygon(0% 10%, 42% 50%, 0% 90%, 100% 90%, 58% 50%, 100% 10%);
+  border:1.5px solid var(--line);
+  z-index:5;
+}
+
+.stripe{position:absolute;background:rgba(0,0,0,.14);border-radius:2px;}
+
+.fart-cloud{
+  position:absolute;bottom:22px;left:50%;transform:translate(-50%,0) scale(.2);
+  font-size:3.4rem;opacity:0;pointer-events:none;z-index:6;
+}
+/* the blast shoots sideways and low, not straight up — that keeps it
+   from ballooning through the falling-item lane above, and reads
+   clearly as "propulsion out the back" rather than an explosion */
+.fart-cloud.dir-right.active{animation:fartPuffRight .8s cubic-bezier(.15,.85,.3,1) forwards;}
+.fart-cloud.dir-left.active{animation:fartPuffLeft .8s cubic-bezier(.15,.85,.3,1) forwards;}
+.fart-cloud.puff2{animation-delay:.07s;font-size:2.7rem;}
+.fart-cloud.puff3{animation-delay:.14s;font-size:2.15rem;}
+@keyframes fartPuffRight{
+  0%{opacity:0;transform:translate(-50%,0) scale(.2) rotate(0deg);}
+  14%{opacity:1;transform:translate(-10%,4px) scale(1.25) rotate(10deg);}
+  100%{opacity:0;transform:translate(210%,-18px) scale(2.5) rotate(35deg);}
+}
+@keyframes fartPuffLeft{
+  0%{opacity:0;transform:translate(-50%,0) scale(.2) rotate(0deg);}
+  14%{opacity:1;transform:translate(-90%,4px) scale(1.25) rotate(-10deg);}
+  100%{opacity:0;transform:translate(-310%,-18px) scale(2.5) rotate(-35deg);}
+}
+
+/* the animal quickly turns edge-on (squash to a sliver, like a spinning
+   card) right as the blast fires, then a recoil kick sends it rocking
+   the other way, and it un-spins back to facing forward. reads as
+   "turned to let one rip" instead of the old all-directions shake,
+   which looked like it was bursting apart. */
+.char-inner.fart-turn{animation:fartTurn .8s cubic-bezier(.45,0,.4,1);}
+@keyframes fartTurn{
+  0%{transform:translateX(0) rotate(0deg) scaleX(1);}
+  14%{transform:translateX(3px) rotate(-3deg) scaleX(1.1);}
+  32%{transform:translateX(-7px) rotate(-7deg) scaleX(.32);}
+  46%{transform:translateX(-11px) rotate(-4deg) scaleX(.14);}
+  62%{transform:translateX(15px) rotate(7deg) scaleX(.55);}
+  80%{transform:translateX(4px) rotate(-2deg) scaleX(1.08);}
+  100%{transform:translateX(0) rotate(0deg) scaleX(1);}
+}
+
+#playArea.shake{animation:screenShake .42s cubic-bezier(.36,.07,.19,.97);}
+@keyframes screenShake{
+  0%,100%{transform:translate(0,0);}
+  12%{transform:translate(-8px,3px);}
+  26%{transform:translate(7px,-4px);}
+  40%{transform:translate(-6px,2px);}
+  55%{transform:translate(5px,-2px);}
+  70%{transform:translate(-3px,1px);}
+  85%{transform:translate(2px,0);}
+}
+
+.particle{position:absolute;top:0;left:0;font-size:1.1rem;pointer-events:none;z-index:7;will-change:transform,opacity;}
+
+.popup{
+  position:absolute;top:0;left:0;
+  font-family:'Fredoka',sans-serif;font-weight:700;font-size:1.3rem;
+  color:var(--green-deep);
+  text-shadow:2px 2px 0 rgba(255,255,255,.7);
+  pointer-events:none;z-index:8;
+  animation:popupFloat 1s ease-out forwards;
+}
+.popup.gold{color:var(--yellow-deep);font-size:1.6rem;}
+.popup.bad{color:var(--red-deep);}
+@keyframes popupFloat{
+  0%{opacity:0;transform:translate(-50%,0) scale(.6);}
+  20%{opacity:1;transform:translate(-50%,-10px) scale(1.15);}
+  100%{opacity:0;transform:translate(-50%,-70px) scale(1);}
+}
+.popup.pfft{
+  font-size:2.3rem;
+  color:#fff;
+  -webkit-text-stroke:2px var(--pink-deep);
+  text-shadow:3px 3px 0 var(--ink);
+  animation:pfftPop .9s ease-out forwards;
+}
+@keyframes pfftPop{
+  0%{opacity:0;transform:translate(-50%,0) scale(.3) rotate(-12deg);}
+  22%{opacity:1;transform:translate(-50%,-16px) scale(1.35) rotate(7deg);}
+  50%{transform:translate(-50%,-22px) scale(1.05) rotate(-4deg);}
+  100%{opacity:0;transform:translate(-50%,-78px) scale(1) rotate(0deg);}
+}
+
+#fartMeterBadge{
+  position:absolute;right:12px;bottom:14px;z-index:5;
+  background:var(--paper-panel);border:3px solid var(--line);border-radius:999px;
+  padding:.4em .8em;box-shadow:3px 3px 0 var(--line);
+  font-family:'Fredoka',sans-serif;font-weight:600;font-size:.95rem;
+  display:flex;align-items:center;gap:.35em;
+  transition:transform .15s ease;
+}
+#fartMeterBadge.pulse{animation:meterPulse .3s ease;}
+@keyframes meterPulse{0%,100%{transform:scale(1);}50%{transform:scale(1.25);}}
+
+#danceMeterBadge{
+  position:absolute;left:12px;top:12px;z-index:5;
+  background:var(--paper-panel);border:3px solid var(--line);border-radius:999px;
+  padding:.4em .8em;box-shadow:3px 3px 0 var(--line);
+  font-family:'Fredoka',sans-serif;font-weight:600;font-size:.95rem;
+  display:flex;align-items:center;gap:.35em;
+  transition:transform .15s ease;
+}
+#danceMeterBadge.pulse{animation:meterPulse .3s ease;}
+
+#windBadge{
+  position:absolute;top:64px;left:50%;
+  transform:translateX(-50%) scale(.6);
+  z-index:5;background:var(--paper-panel);border:3px solid var(--line);border-radius:999px;
+  padding:.35em .8em;box-shadow:3px 3px 0 var(--line);
+  font-family:'Fredoka',sans-serif;font-weight:700;font-size:.85rem;
+  opacity:0;pointer-events:none;
+  transition:opacity .2s ease, transform .2s ease;
+}
+#windBadge.show{opacity:1;transform:translateX(-50%) scale(1);}
+
+#levelUpBanner{
+  position:absolute;top:38%;left:50%;
+  transform:translate(-50%,-50%) scale(.4) rotate(-4deg);
+  font-family:'Fredoka',sans-serif;font-weight:700;
+  font-size:clamp(2rem,11vw,3.2rem);
+  color:#fff;
+  -webkit-text-stroke:2px var(--ink);
+  background:var(--pink);
+  border:4px solid var(--ink);
+  border-radius:18px;
+  padding:.3em .7em;
+  box-shadow:6px 6px 0 var(--ink);
+  opacity:0;
+  pointer-events:none;
+  z-index:9;
+}
+#levelUpBanner.show{animation:levelBanner 1.5s cubic-bezier(.2,1.4,.4,1) forwards;}
+@keyframes levelBanner{
+  0%{opacity:0;transform:translate(-50%,-50%) scale(.3) rotate(-8deg);}
+  18%{opacity:1;transform:translate(-50%,-50%) scale(1.08) rotate(2deg);}
+  30%{transform:translate(-50%,-50%) scale(1) rotate(-1deg);}
+  80%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(0deg);}
+  100%{opacity:0;transform:translate(-50%,-60%) scale(.9) rotate(0deg);}
+}
+
+#muteBtn{
+  position:absolute;left:12px;bottom:14px;z-index:5;
+  width:42px;height:42px;border-radius:50%;
+  background:var(--paper-panel);border:3px solid var(--line);
+  box-shadow:3px 3px 0 var(--line);
+  font-size:1.1rem;display:flex;align-items:center;justify-content:center;
+  cursor:pointer;padding:0;
+}
+
+#hopBtn{
+  position:absolute;left:50%;bottom:14px;z-index:5;
+  transform:translateX(-50%);
+  background:var(--blue);color:var(--ink);
+  border:3px solid var(--line);border-radius:999px;
+  padding:.5em 1.1em;
+  font-family:'Fredoka',sans-serif;font-weight:700;font-size:.88rem;
+  box-shadow:3px 3px 0 var(--line);
+  cursor:pointer;
+  display:flex;align-items:center;gap:.3em;
+  transition:opacity .15s ease, transform .08s ease, box-shadow .08s ease;
+}
+#hopBtn:active{transform:translateX(-50%) translate(2px,2px);box-shadow:0 0 0 var(--line);}
+#hopBtn.cooling{opacity:.4;pointer-events:none;}
+
+#frenzyBanner{
+  position:absolute;top:38%;left:50%;
+  transform:translate(-50%,-50%) scale(.4) rotate(-4deg);
+  font-family:'Fredoka',sans-serif;font-weight:700;
+  font-size:clamp(1.8rem,10vw,2.8rem);
+  color:#fff;
+  -webkit-text-stroke:2px var(--ink);
+  background:var(--red);
+  border:4px solid var(--ink);
+  border-radius:18px;
+  padding:.3em .7em;
+  box-shadow:6px 6px 0 var(--ink);
+  opacity:0;
+  pointer-events:none;
+  z-index:9;
+}
+#frenzyBanner.show{animation:levelBanner 1.3s cubic-bezier(.2,1.4,.4,1) forwards;}
+
+#dancePartyBanner{
+  position:absolute;top:30%;left:50%;
+  transform:translate(-50%,-50%) scale(.4) rotate(-4deg);
+  font-family:'Fredoka',sans-serif;font-weight:700;
+  font-size:clamp(1.6rem,9vw,2.6rem);
+  color:#fff;
+  -webkit-text-stroke:2px var(--ink);
+  background:linear-gradient(120deg,var(--pink),var(--blue));
+  border:4px solid var(--ink);
+  border-radius:18px;
+  padding:.3em .7em;
+  box-shadow:6px 6px 0 var(--ink);
+  opacity:0;
+  pointer-events:none;
+  z-index:9;
+}
+#dancePartyBanner.show{animation:levelBanner 1.1s cubic-bezier(.2,1.4,.4,1) forwards;}
+
+/* ============================================================
+   GAME OVER
+   ============================================================ */
+#screen-gameover{justify-content:center;padding:5vh 6vw;gap:1rem;}
+#screen-gameover h2{font-size:clamp(1.9rem,9vw,2.6rem);text-align:center;}
+.stats-panel{
+  width:100%;max-width:360px;
+  padding:1.1rem 1.3rem;
+  display:flex;flex-direction:column;gap:.55rem;
+}
+.stat-row{display:flex;justify-content:space-between;align-items:baseline;font-weight:800;font-size:.98rem;}
+.stat-row .v{font-family:'Fredoka',sans-serif;font-variant-numeric:tabular-nums;color:var(--pink-deep);font-size:1.05rem;}
+.stat-row.highlight .v{color:var(--yellow-deep);}
+.gameover-actions{display:flex;flex-direction:column;gap:.7rem;width:100%;max-width:360px;margin-top:.3rem;}
+
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important;}
+}
+</style>
+
+<div class="halftone-bg"></div>
+<div id="app">
+
+  <!-- PASSWORD GATE — a casual "keep randoms out" gate for sharing the
+       link publicly (e.g. on GitHub Pages). It's a client-side check,
+       so anyone determined can read it in the page source; it's meant
+       to stop drive-by visitors, not to be real access control. -->
+  <section id="screen-password" class="screen active">
+    <div class="title-wrap">
+      <div class="title-emoji-row">🔒</div>
+      <h1>PRIVATE<br>SNACK CLUB</h1>
+      <p class="subtitle">This one's invite-only. Know the word?</p>
+    </div>
+    <form id="passwordForm" class="password-form" autocomplete="off">
+      <input type="password" id="passwordInput" class="password-input" placeholder="Password" autocomplete="off" spellcheck="false">
+      <button type="submit" class="btn btn-pink">UNLOCK</button>
+    </form>
+    <p class="password-error" id="passwordError" hidden>Nope. Ask whoever sent you the link.</p>
+  </section>
+
+  <!-- START SCREEN -->
+  <section id="screen-start" class="screen">
+    <div class="title-wrap">
+      <div class="title-emoji-row">🦴 ✨ 🐭 🥩</div>
+      <h1>DON'T EAT<br>THAT!</h1>
+      <p class="subtitle">Catch your snacks. Avoid everyone else's.</p>
+    </div>
+    <div class="start-critters"><span>🐶</span><span>🦄</span><span>🐱</span><span>🦖</span></div>
+    <button class="btn btn-pink" id="btnPlay" style="font-size:1.5rem;padding:.7em 2.4em;">PLAY</button>
+  </section>
+
+  <!-- CHARACTER SELECT -->
+  <section id="screen-select" class="screen">
+    <span class="eyebrow">pick your fighter</span>
+    <h2>CHOOSE YOUR CHAOS</h2>
+    <p class="subtitle">Tap an animal to start snacking.</p>
+    <div class="card-grid" id="cardGrid"></div>
+  </section>
+
+  <!-- GAME SCREEN -->
+  <section id="screen-game" class="screen">
+    <div id="hud">
+      <div class="hud-chip" id="hearts">❤️❤️❤️</div>
+      <div class="hud-chip" id="levelLabel">LEVEL 1</div>
+      <div class="hud-chip" id="scoreLabel">SCORE: 0</div>
+    </div>
+    <div id="playArea">
+      <div id="fallingLayer"></div>
+      <div id="particleLayer"></div>
+      <div id="popupLayer"></div>
+
+      <div id="character">
+        <div class="char-inner">
+          <!-- the rump sits BEFORE .body in document order (not inside it)
+               so it paints behind the body's own circle purely through
+               normal stacking order — no negative z-index needed, which
+               keeps it safe regardless of which elements happen to be
+               mid-animation. -->
+          <div class="rump" id="rumpEl" hidden></div>
+          <div class="body">
+            <div class="arm arm-left" id="armL" hidden></div>
+            <div class="arm arm-right" id="armR" hidden></div>
+            <div class="tail" id="tailEl" hidden></div>
+            <div class="belly-swirl" id="bellySwirlEl" hidden></div>
+            <div class="legs" id="legsEl" hidden>
+              <div class="leg leg-back" id="legBack"><div class="foot"></div></div>
+              <div class="leg leg-front" id="legFront"><div class="foot"></div></div>
+            </div>
+          </div>
+          <div class="head">
+            <div class="spikes" id="spikesEl" hidden>
+              <div class="spike"></div><div class="spike"></div><div class="spike"></div>
+            </div>
+            <div class="mane" id="maneEl" hidden></div>
+            <div class="ear ear-left" id="earL"></div>
+            <div class="ear ear-right" id="earR"></div>
+            <div class="horn" id="hornEl" hidden></div>
+            <div class="eyes">
+              <div class="eye eye-left"><div class="pupil"></div></div>
+              <div class="eye eye-right"><div class="pupil"></div></div>
+            </div>
+            <div class="cheeks"><div class="cheek"></div><div class="cheek"></div></div>
+            <div class="mouth-wrap">
+              <div class="mouth">
+                <div class="teeth teeth-top"></div>
+                <div class="teeth teeth-bottom"></div>
+                <div class="tongue"></div>
+              </div>
+            </div>
+            <div class="snout" id="snoutEl" hidden></div>
+          </div>
+        </div>
+        <div class="fart-cloud" id="fartCloud">💨</div>
+      </div>
+
+      <div id="fartMeterBadge">💨 <span id="fartCount">0</span>/3</div>
+      <div id="danceMeterBadge">🕺 <span id="danceCount">0</span>/8</div>
+      <div id="windBadge">💨 →</div>
+      <div id="levelUpBanner">LEVEL 2!</div>
+      <div id="frenzyBanner">🔥 FRENZY! 🔥</div>
+      <div id="dancePartyBanner">DANCE PARTY! 🕺✨</div>
+      <button id="muteBtn" aria-label="Mute sound">🔊</button>
+      <button id="hopBtn" aria-label="Hop dodge">⬆️ HOP</button>
+    </div>
+  </section>
+
+  <!-- GAME OVER -->
+  <section id="screen-gameover" class="screen">
+    <span class="eyebrow" id="gameoverEyebrow">nice appetite</span>
+    <h2>GAME OVER</h2>
+    <div class="panel stats-panel">
+      <div class="stat-row"><span>Final score</span><span class="v" id="statScore">0</span></div>
+      <div class="stat-row highlight"><span>High score</span><span class="v" id="statHigh">0</span></div>
+      <div class="stat-row"><span>Level reached</span><span class="v" id="statLevel">1</span></div>
+      <div class="stat-row"><span>Correct catches</span><span class="v" id="statCorrect">0</span></div>
+      <div class="stat-row"><span>Golden catches</span><span class="v" id="statGolden">0</span></div>
+      <div class="stat-row"><span>Fart events</span><span class="v" id="statFarts">0</span></div>
+    </div>
+    <div class="gameover-actions">
+      <button class="btn btn-pink" id="btnPlayAgain">PLAY AGAIN</button>
+      <button class="btn btn-blue" id="btnChooseAnother">CHOOSE ANOTHER ANIMAL</button>
+    </div>
+  </section>
+
+</div>
+
+<script>
+(function(){
+"use strict";
+
+/* ============================================================
+   CONFIG — pure data. Add a new animal/item/level by editing
+   only this block; no gameplay code below needs to change.
+   ============================================================ */
+
+const ITEMS = {
+  bone:    { id:'bone',    emoji:'🦴', label:'Bone' },
+  sparkle: { id:'sparkle', emoji:'✨', label:'Sparkle' },
+  mouse:   { id:'mouse',   emoji:'🐭', label:'Mouse' },
+  meat:    { id:'meat',    emoji:'🥩', label:'Meat' },
+};
+
+// Hazards are universal — nobody's "correct item", every character must
+// dodge them the same way. They start appearing in later level tiers to
+// give the back half of the game more to react to than pure catching.
+const HAZARDS = [
+  { id:'bomb',  emoji:'💣',  label:'Bomb' },
+  { id:'chili', emoji:'🌶️', label:'Chili' },
+];
+
+const CHARACTERS = [
+  {
+    id:'dog', name:'Dog', emoji:'🐶',
+    correctItem:'bone',
+    flavor:'Loves bones. Questionable judgment.',
+    cssClass:'dog',
+    colorVar:'--dog-c', color:'#E8935A',
+    ears:'floppy', hasHorn:false, hasMane:false, hasTail:false,
+    stripes:false, hasSpikes:false, hasArms:false,
+    // --- Dance Party config (see "DANCE PARTY" section below) ---
+    danceName:'THE WIGGLE', danceEmoji:'🐶',
+    danceAnimation:'dog',       // -> .dance-dog / .dance-flourish-dog / .dance-final-dog
+    danceMusic:'dog',           // -> DanceMusic style key
+    danceParticles:['🦴','💖','⭐'],
+    danceFinalPose:'breakdance freeze — one leg kicked up, weight on the other',
+    danceQuirkChance:0.05,       // 5%: spins too far, gets briefly dizzy
+    danceShowsArms:true,         // reveal paws for "front paws moving independently"
+    danceShowsLegs:true,         // reveal legs/feet for the breakdance footwork
+  },
+  {
+    id:'unicorn', name:'Unicorn', emoji:'🦄',
+    correctItem:'sparkle',
+    flavor:'Runs entirely on sparkles.',
+    cssClass:'unicorn',
+    colorVar:'--uni-c', color:'#F3B6E8',
+    ears:'floppy', hasHorn:true, hasMane:true, hasTail:true,
+    stripes:false, hasSpikes:false, hasArms:false,
+    danceName:'RAINBOW TWERK', danceEmoji:'🌈',
+    danceAnimation:'unicorn',
+    danceMusic:'unicorn',
+    danceParticles:['🌈','✨','💖'],
+    danceFinalPose:'huge happy eyes, tiny triumphant hop',
+    danceQuirkChance:0.05,       // 5%: absurdly excessive rainbow explosion
+    danceShowsArms:false,
+    danceShowsLegs:true,         // reveal legs for the twerk's supporting bounce
+    hasRump:true,                // reveal the oversized twerking rump
+  },
+  {
+    id:'cat', name:'Cat', emoji:'🐱',
+    correctItem:'mouse',
+    flavor:'Mice good. Everything else insulting.',
+    cssClass:'cat',
+    colorVar:'--cat-c', color:'#8FA3C4',
+    ears:'cat', hasHorn:false, hasMane:false, hasTail:true,
+    stripes:true, hasSpikes:false, hasArms:false,
+    danceName:'FLAMENCO FURY', danceEmoji:'💃',
+    danceAnimation:'cat',
+    danceMusic:'cat',
+    danceParticles:['✨','💅','🌹'],
+    danceFinalPose:'dramatic freeze, chin up',
+    danceQuirkChance:0.05,       // 5%: stares at the player, unimpressed
+    danceShowsArms:true,         // reveal paws for the flamenco gestures
+    danceShowsLegs:true,         // reveal legs for the flamenco footwork
+    hasBellySwirl:true,          // reveal the circling belly-swirl
+  },
+  {
+    id:'dino', name:'Dino', emoji:'🦖',
+    correctItem:'meat',
+    flavor:'Tiny arms, enormous appetite.',
+    cssClass:'dino',
+    colorVar:'--dino-c', color:'#7FBF5E',
+    ears:'none', hasHorn:false, hasMane:false, hasTail:false,
+    stripes:false, hasSpikes:true, hasArms:true,
+    danceName:'PREHISTORIC SHUFFLE', danceEmoji:'🦖',
+    danceAnimation:'dino',
+    danceMusic:'dino',
+    danceParticles:['💥','⭐','🍖'],
+    danceFinalPose:'dramatic final stomp',
+    danceQuirkChance:0.05,       // 5%: stomps too hard, briefly surprised
+    danceShowsArms:false,        // dino's arms are already always visible
+    danceShowsLegs:true,         // reveal legs for the star-of-the-show footwork
+  },
+];
+
+// Explicit early tiers; procedurally extrapolated beyond the last one.
+// Tiers 1-2 stay pure catch-and-avoid so new players learn the core loop
+// undistracted; from tier 3 on, hazards/wind/patterns/frenzy layer in so
+// later stages have escalating things to react to besides "fall faster".
+const LEVELS = [
+  { threshold:0,  fallSpeedMin:100, fallSpeedMax:145, spawnInterval:1000, maxSimultaneous:3, wrongChance:0.20, driftMin:6,  driftMax:20, hazardChance:0,    windEnabled:false, patternChance:0,    frenzyEnabled:false },
+  { threshold:12, fallSpeedMin:130, fallSpeedMax:175, spawnInterval:850,  maxSimultaneous:3, wrongChance:0.28, driftMin:10, driftMax:26, hazardChance:0,    windEnabled:false, patternChance:0,    frenzyEnabled:false },
+  { threshold:28, fallSpeedMin:155, fallSpeedMax:205, spawnInterval:720,  maxSimultaneous:4, wrongChance:0.34, driftMin:14, driftMax:32, hazardChance:0.06, windEnabled:true,  patternChance:0.16, frenzyEnabled:false },
+  { threshold:50, fallSpeedMin:180, fallSpeedMax:235, spawnInterval:620,  maxSimultaneous:4, wrongChance:0.40, driftMin:18, driftMax:38, hazardChance:0.10, windEnabled:true,  patternChance:0.22, frenzyEnabled:true },
+  { threshold:78, fallSpeedMin:205, fallSpeedMax:265, spawnInterval:540,  maxSimultaneous:5, wrongChance:0.44, driftMin:20, driftMax:44, hazardChance:0.14, windEnabled:true,  patternChance:0.28, frenzyEnabled:true },
+];
+const LEVEL_STEP_SCORE = 32; // extra points per level once past the table
+const GOLDEN_CHANCE = 0.14;
+const FART_LIMIT = 3;
+const START_LIVES = 3;
+
+// later-level "chaos" mechanics tuning
+const WIND_MIN_GAP = 6500, WIND_MAX_GAP = 11000, WIND_DURATION = 1700, WIND_MAX_PUSH = 85;
+const FRENZY_MIN_GAP = 15000, FRENZY_MAX_GAP = 23000, FRENZY_DURATION = 4200, FRENZY_SPEED_MULT = 1.55;
+const HOP_DURATION = 380, HOP_COOLDOWN = 650;
+
+// DANCE PARTY tuning — a reward beat, not an interruption: short (well
+// under the fast catch-loop's rhythm), and gated so it can't fire back
+// to back (meter always resets to 0 after a party, so the next one is
+// always a handful of catches away).
+const DANCE_METER_MAX = 8;         // normal catch +1, golden +3, fart -2 (see addDanceEnergy)
+const DANCE_PARTY_DURATION = 3800; // ms, within the requested ~3-5s
+const DANCE_SKIP_ELIGIBLE_AT = 1000; // ms — tap-to-skip unlocks after this
+const DANCE_ITEM_SLOWMO = 0.12;    // falling items crawl at 12% speed during the party
+const DANCE_FART_JOKE_CHANCE = 0.12; // rare harmless "pfft" mid-dance, see playDanceFartJoke()
+
+function levelForScore(score){
+  let idx = 0;
+  for(let i=0;i<LEVELS.length;i++){ if(score>=LEVELS[i].threshold) idx=i; }
+  if(score < LEVELS[LEVELS.length-1].threshold + 1e-9 || idx < LEVELS.length-1){
+    return { number:idx+1, cfg:LEVELS[idx] };
+  }
+  // beyond the table: extrapolate difficulty
+  const base = LEVELS[LEVELS.length-1];
+  const extra = Math.floor((score - base.threshold) / LEVEL_STEP_SCORE);
+  const number = LEVELS.length + extra;
+  const cfg = {
+    fallSpeedMin: Math.min(base.fallSpeedMin + extra*14, 340),
+    fallSpeedMax: Math.min(base.fallSpeedMax + extra*18, 460),
+    spawnInterval: Math.max(base.spawnInterval - extra*45, 380),
+    maxSimultaneous: Math.min(base.maxSimultaneous + Math.floor(extra/2), 6),
+    wrongChance: Math.min(base.wrongChance + extra*0.015, 0.58),
+    driftMin: Math.min(base.driftMin + extra*1.5, 40),
+    driftMax: Math.min(base.driftMax + extra*2.5, 70),
+    hazardChance: Math.min(base.hazardChance + extra*0.01, 0.30),
+    windEnabled: true,
+    patternChance: Math.min(base.patternChance + extra*0.015, 0.42),
+    frenzyEnabled: true,
+  };
+  return { number, cfg };
+}
+
+/* ============================================================
+   AUDIO — tiny synth so sounds work with zero assets. Swap
+   playSound()'s body later for real samples without touching
+   call sites.
+
+   AUDIO ASSET / LICENSE NOTE: this prototype ships NO external audio
+   files of any kind (no .mp3/.wav/.ogg, no third-party samples, no
+   recognizable melodies). Every sound — SFX (Audio_ below), the
+   looping background music (Music below), and every character's
+   Dance Party sting (DanceMusic below) — is synthesized on the fly
+   with the Web Audio API (oscillators, noise buffers, filters/gain
+   envelopes). There is nothing to attribute because nothing was
+   sourced from anywhere; this note exists specifically to make that
+   explicit per the "document every external audio asset" requirement.
+   If this prototype is later upgraded with professionally produced
+   tracks, drop replacement files in and swap them in at Audio_.play(),
+   Music.tick(), and DanceMusic.play() — call sites elsewhere don't
+   need to change.
+   ============================================================ */
+const Audio_ = (function(){
+  let ctx=null, muted=false;
+  function ensureCtx(){
+    if(!ctx){
+      try{ ctx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ ctx=null; }
+    }
+    if(ctx && ctx.state==='suspended'){ ctx.resume().catch(()=>{}); }
+    return ctx;
+  }
+  const RECIPES = {
+    correctCatch:[{f:520,t:0.09,type:'square'},{f:760,t:0.08,type:'square'}],
+    goldenCatch: [{f:660,t:0.07,type:'square'},{f:880,t:0.07,type:'square'},{f:1180,t:0.12,type:'square'}],
+    wrongSwallow:[{f:220,t:0.09,type:'sawtooth'},{f:160,t:0.12,type:'sawtooth'}],
+    levelUp:[{f:440,t:0.08,type:'triangle'},{f:560,t:0.08,type:'triangle'},{f:700,t:0.14,type:'triangle'}],
+    lostLife:[{f:300,t:0.12,type:'sine'},{f:210,t:0.16,type:'sine'}],
+    gameOver:[{f:260,t:0.16,type:'sine'},{f:190,t:0.18,type:'sine'},{f:130,t:0.26,type:'sine'}],
+    uiTap:[{f:520,t:0.05,type:'square'}],
+    hazardHit:[{f:110,t:0.10,type:'sawtooth'},{f:80,t:0.14,type:'square'}],
+    windGust:[{f:900,t:0.05,type:'sine'},{f:500,t:0.08,type:'sine'},{f:300,t:0.10,type:'sine'}],
+    frenzyStart:[{f:300,t:0.06,type:'square'},{f:450,t:0.06,type:'square'},{f:600,t:0.06,type:'square'},{f:800,t:0.10,type:'square'}],
+    hop:[{f:700,t:0.05,type:'square'},{f:1000,t:0.06,type:'square'}],
+  };
+  function play(name){
+    if(muted) return;
+    if(name==='fart'){ playFart(); return; }
+    const notes = RECIPES[name]; if(!notes) return;
+    const c = ensureCtx(); if(!c) return;
+    let t = c.currentTime;
+    notes.forEach(n=>{
+      const osc=c.createOscillator(), gain=c.createGain();
+      osc.type=n.type; osc.frequency.setValueAtTime(n.f,t);
+      gain.gain.setValueAtTime(0.0001,t);
+      gain.gain.exponentialRampToValueAtTime(0.16,t+0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001,t+n.t);
+      osc.connect(gain).connect(c.destination);
+      osc.start(t); osc.stop(t+n.t+0.02);
+      t+=n.t*0.85;
+    });
+  }
+  // dedicated raspberry-style synth: filtered noise (the "buzz") layered
+  // under a descending pitch-bent tone (the "body") — reads as a real,
+  // hearty fart rather than a generic beep.
+  function playFart(){
+    const c = ensureCtx(); if(!c) return;
+    const t0 = c.currentTime;
+    const dur = 0.62;
+
+    const bufferSize = Math.max(1, Math.floor(c.sampleRate*dur));
+    const buffer = c.createBuffer(1, bufferSize, c.sampleRate);
+    const data = buffer.getChannelData(0);
+    for(let i=0;i<bufferSize;i++){ data[i] = Math.random()*2-1; }
+    const noise = c.createBufferSource(); noise.buffer = buffer;
+
+    const bandpass = c.createBiquadFilter();
+    bandpass.type='bandpass';
+    bandpass.frequency.setValueAtTime(260,t0);
+    bandpass.frequency.exponentialRampToValueAtTime(85,t0+dur);
+    bandpass.Q.value = 1.3;
+
+    const tremolo = c.createOscillator(); tremolo.type='sine'; tremolo.frequency.value=34;
+    const tremoloGain = c.createGain(); tremoloGain.gain.value = 0.5;
+    tremolo.connect(tremoloGain);
+
+    const noiseGain = c.createGain();
+    noiseGain.gain.setValueAtTime(0.0001,t0);
+    noiseGain.gain.exponentialRampToValueAtTime(0.4,t0+0.05);
+    noiseGain.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+    tremoloGain.connect(noiseGain.gain);
+
+    noise.connect(bandpass).connect(noiseGain).connect(c.destination);
+    tremolo.start(t0); tremolo.stop(t0+dur);
+    noise.start(t0); noise.stop(t0+dur);
+
+    const osc = c.createOscillator(); osc.type='sawtooth';
+    osc.frequency.setValueAtTime(180,t0);
+    osc.frequency.exponentialRampToValueAtTime(50,t0+dur);
+    const oscGain = c.createGain();
+    oscGain.gain.setValueAtTime(0.0001,t0);
+    oscGain.gain.exponentialRampToValueAtTime(0.24,t0+0.03);
+    oscGain.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+    osc.connect(oscGain).connect(c.destination);
+    osc.start(t0); osc.stop(t0+dur+0.02);
+  }
+  function setMuted(v){ muted=v; }
+  function isMuted(){ return muted; }
+  function getContext(){ return ensureCtx(); }
+  return { play, setMuted, isMuted, getContext };
+})();
+
+/* ============================================================
+   MUSIC — a tiny looping step-sequencer (no audio files needed).
+   Shares Audio_'s AudioContext and mute flag so the one mute
+   button controls both music and sound effects.
+   ============================================================ */
+const Music = (function(){
+  const STEP_SEC = 0.155;         // step duration -> bouncy ~97bpm 16ths
+  const ROOT = 261.63;            // C4
+  const freq = semi => ROOT*Math.pow(2, semi/12);
+  // goofy circus-bounce riff (semitone offsets); null = rest
+  const MELODY = [0,7,12,16, 12,7,4,7, 0,7,12,19, 16,12,7,4];
+  // "oom-pah" bass under it, root/fifth
+  const BASS   = [-12,null,-5,null, -12,null,-5,null, -10,null,-3,null, -12,null,-5,null];
+  const LOOP_LEN = MELODY.length;
+
+  let timer=null, step=0, started=false;
+
+  function playNote(freqHz,t,dur,type,peakGain,detune){
+    const c = Audio_.getContext(); if(!c) return;
+    const osc=c.createOscillator(); osc.type=type;
+    osc.frequency.setValueAtTime(freqHz,t);
+    if(detune) osc.detune.setValueAtTime(detune,t);
+    const g=c.createGain();
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(peakGain,t+0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    osc.connect(g).connect(c.destination);
+    osc.start(t); osc.stop(t+dur+0.02);
+  }
+
+  function tick(){
+    if(!Audio_.isMuted()){
+      const c = Audio_.getContext();
+      if(c){
+        const t = c.currentTime;
+        const m = MELODY[step % LOOP_LEN];
+        const b = BASS[step % LOOP_LEN];
+        if(m!==null){
+          // two slightly-detuned triangles = a goofy little "kazoo chorus"
+          playNote(freq(m), t, STEP_SEC*0.9, 'triangle', 0.075, 0);
+          playNote(freq(m), t, STEP_SEC*0.9, 'triangle', 0.05, 9);
+        }
+        if(b!==null){
+          playNote(freq(b), t, STEP_SEC*0.75, 'square', 0.065, 0);
+        }
+        // comedic slide-whistle flourish once every 4th time through the loop
+        const loopIndex = Math.floor(step/LOOP_LEN);
+        if(step % LOOP_LEN === LOOP_LEN-1 && loopIndex%4===3){
+          const slideDur = STEP_SEC*1.6;
+          const osc=c.createOscillator(); osc.type='sine';
+          osc.frequency.setValueAtTime(freq(12),t);
+          osc.frequency.exponentialRampToValueAtTime(freq(28),t+slideDur);
+          const g=c.createGain();
+          g.gain.setValueAtTime(0.0001,t);
+          g.gain.exponentialRampToValueAtTime(0.05,t+0.02);
+          g.gain.exponentialRampToValueAtTime(0.0001,t+slideDur);
+          osc.connect(g).connect(c.destination);
+          osc.start(t); osc.stop(t+slideDur+0.02);
+        }
+      }
+    }
+    step++;
+  }
+
+  function start(){
+    if(started) return;
+    started=true;
+    tick();
+    timer = setInterval(tick, STEP_SEC*1000);
+  }
+  function stop(){
+    started=false;
+    clearInterval(timer); timer=null; step=0;
+  }
+  return { start, stop };
+})();
+
+/* ============================================================
+   DANCE MUSIC — a short, fully original one-shot musical sting for
+   each character's Dance Party. Unlike Music above (an ongoing
+   setInterval loop), a dance sting has a known fixed length, so the
+   whole performance is scheduled up front as a batch of oscillator/
+   noise events against the AudioContext's own clock — simpler and
+   more precisely timed than polling. Shares Audio_'s AudioContext
+   and mute flag, same as Music. See the AUDIO ASSET / LICENSE NOTE
+   above Audio_ — everything here is synthesized, nothing sourced.
+   ============================================================ */
+const DanceMusic = (function(){
+  function tone(c,freq,t,dur,type,peak){
+    const osc=c.createOscillator(); osc.type=type;
+    osc.frequency.setValueAtTime(freq,t);
+    const g=c.createGain();
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(peak,t+0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    osc.connect(g).connect(c.destination);
+    osc.start(t); osc.stop(t+dur+0.02);
+  }
+  function kick(c,t,dur){
+    dur = dur||0.16;
+    const osc=c.createOscillator(); osc.type='sine';
+    osc.frequency.setValueAtTime(120,t);
+    osc.frequency.exponentialRampToValueAtTime(38,t+dur);
+    const g=c.createGain();
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(0.22,t+0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    osc.connect(g).connect(c.destination);
+    osc.start(t); osc.stop(t+dur+0.02);
+  }
+  // a short filtered-noise tick standing in for a handclap — synthesized,
+  // not a sample of any real clap or recording
+  function clap(c,t){
+    const dur=0.09;
+    const bufferSize=Math.max(1,Math.floor(c.sampleRate*dur));
+    const buffer=c.createBuffer(1,bufferSize,c.sampleRate);
+    const data=buffer.getChannelData(0);
+    for(let i=0;i<bufferSize;i++){ data[i]=Math.random()*2-1; }
+    const noise=c.createBufferSource(); noise.buffer=buffer;
+    const bp=c.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=1500; bp.Q.value=0.9;
+    const g=c.createGain();
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(0.35,t+0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    noise.connect(bp).connect(g).connect(c.destination);
+    noise.start(t); noise.stop(t+dur);
+  }
+  // a decaying filtered sawtooth standing in for a plucked string —
+  // an original guitar-ish texture, not a copied riff or recording
+  function pluck(c,freq,t){
+    const dur=0.32;
+    const osc=c.createOscillator(); osc.type='sawtooth';
+    osc.frequency.setValueAtTime(freq,t);
+    const filt=c.createBiquadFilter(); filt.type='lowpass';
+    filt.frequency.setValueAtTime(2600,t);
+    filt.frequency.exponentialRampToValueAtTime(500,t+dur);
+    const g=c.createGain();
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(0.12,t+0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    osc.connect(filt).connect(g).connect(c.destination);
+    osc.start(t); osc.stop(t+dur+0.02);
+  }
+
+  function play(danceId, durationSec){
+    if(Audio_.isMuted()) return;
+    const c = Audio_.getContext(); if(!c) return;
+    const t0 = c.currentTime;
+
+    if(danceId==='dog'){
+      // upbeat funky/cartoon groove: walking square-wave bass + honking
+      // triangle stabs on the off-beats
+      const bass=[0,0,7,0, 3,0,7,5];
+      const step=0.19, steps=Math.ceil(durationSec/step);
+      for(let i=0;i<steps;i++){
+        const t=t0+i*step, s=bass[i%bass.length];
+        tone(c,110*Math.pow(2,s/12),t,step*0.85,'square',0.09);
+        if(i%2===0) tone(c,440*Math.pow(2,((s+12)%24)/12),t+0.02,0.09,'triangle',0.06);
+      }
+    } else if(danceId==='cat'){
+      // playful, ORIGINAL flamenco-inspired rhythm: synthesized handclap
+      // ticks + plucked-string-style tones in a made-up pattern — not a
+      // transcription of any real flamenco piece
+      const claps=[1,0,1,1,0,1,0,1];
+      const pluckSemis=[0,3,5,7];
+      const step=0.22, steps=Math.ceil(durationSec/step);
+      for(let i=0;i<steps;i++){
+        const t=t0+i*step;
+        if(claps[i%claps.length]) clap(c,t);
+        pluck(c,220*Math.pow(2,pluckSemis[i%4]/12),t+0.05);
+      }
+    } else if(danceId==='unicorn'){
+      // energetic original electronic/pop beat: a rising arpeggio over a
+      // soft four-on-the-floor kick
+      const arp=[0,4,7,12];
+      const step=0.14, steps=Math.ceil(durationSec/step);
+      for(let i=0;i<steps;i++){
+        const t=t0+i*step;
+        tone(c,330*Math.pow(2,arp[i%arp.length]/12),t,step*0.8,'sawtooth',0.05);
+        if(i%4===0) kick(c,t,0.14);
+      }
+    } else if(danceId==='dino'){
+      // fast original electronic dance beat: a rapid up-down run with a
+      // punchy kick every 4th step
+      const run=[0,2,3,5,7,5,3,2];
+      const step=0.11, steps=Math.ceil(durationSec/step);
+      for(let i=0;i<steps;i++){
+        const t=t0+i*step;
+        tone(c,196*Math.pow(2,run[i%run.length]/12),t,step*0.85,'square',0.07);
+        if(i%4===0) kick(c,t,0.14);
+      }
+    }
+  }
+  return { play };
+})();
+
+/* ============================================================
+   SMALL UTILS
+   ============================================================ */
+const rand=(a,b)=>a+Math.random()*(b-a);
+const choice=arr=>arr[(Math.random()*arr.length)|0];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+
+function safeStorageGet(key){
+  try{ return window.localStorage.getItem(key); }catch(e){ return null; }
+}
+function safeStorageSet(key,val){
+  try{ window.localStorage.setItem(key,val); }catch(e){ /* ignore */ }
+}
+
+/* ============================================================
+   DOM REFS
+   ============================================================ */
+const screens = {
+  password: document.getElementById('screen-password'),
+  start: document.getElementById('screen-start'),
+  select: document.getElementById('screen-select'),
+  game: document.getElementById('screen-game'),
+  gameover: document.getElementById('screen-gameover'),
+};
+const playArea = document.getElementById('playArea');
+const fallingLayer = document.getElementById('fallingLayer');
+const particleLayer = document.getElementById('particleLayer');
+const popupLayer = document.getElementById('popupLayer');
+const characterEl = document.getElementById('character');
+const charInner = characterEl.querySelector('.char-inner');
+const bodyEl = characterEl.querySelector('.body');
+const headEl = characterEl.querySelector('.head');
+const earL = document.getElementById('earL');
+const earR = document.getElementById('earR');
+const hornEl = document.getElementById('hornEl');
+const maneEl = document.getElementById('maneEl');
+const spikesEl = document.getElementById('spikesEl');
+const armL = document.getElementById('armL');
+const armR = document.getElementById('armR');
+const tailEl = document.getElementById('tailEl');
+const rumpEl = document.getElementById('rumpEl');
+const bellySwirlEl = document.getElementById('bellySwirlEl');
+const legsEl = document.getElementById('legsEl');
+const legBack = document.getElementById('legBack');
+const legFront = document.getElementById('legFront');
+const snoutEl = document.getElementById('snoutEl');
+const fartCloudEl = document.getElementById('fartCloud');
+const heartsEl = document.getElementById('hearts');
+const levelLabelEl = document.getElementById('levelLabel');
+const scoreLabelEl = document.getElementById('scoreLabel');
+const fartCountEl = document.getElementById('fartCount');
+const fartBadgeEl = document.getElementById('fartMeterBadge');
+const levelBannerEl = document.getElementById('levelUpBanner');
+const muteBtn = document.getElementById('muteBtn');
+const cardGrid = document.getElementById('cardGrid');
+const windBadgeEl = document.getElementById('windBadge');
+const frenzyBannerEl = document.getElementById('frenzyBanner');
+const hopBtn = document.getElementById('hopBtn');
+const danceCountEl = document.getElementById('danceCount');
+const danceBadgeEl = document.getElementById('danceMeterBadge');
+const dancePartyBannerEl = document.getElementById('dancePartyBanner');
+
+/* ============================================================
+   GAME STATE
+   ============================================================ */
+const HIGH_SCORE_KEY = 'dontEatThat_highScore_v1';
+
+const state = {
+  screen:'start',
+  character:null,
+  score:0,
+  highScore: parseInt(safeStorageGet(HIGH_SCORE_KEY)||'0',10)||0,
+  lives:START_LIVES,
+  levelNumber:1,
+  levelCfg:LEVELS[0],
+  fartMeter:0,
+  fartPending:false,
+  swallowed:[],
+  items:[],           // active falling item objects
+  animalX:0,           // current px, center
+  targetX:0,
+  playW:0, playH:0,
+  running:false,
+  lastTime:0,
+  spawnTimer:null,
+  stats:{ correct:0, golden:0, farts:0 },
+  itemSeq:0,
+  // later-level chaos mechanics
+  windActive:false, windStart:0, windDir:1, windNextAt:0,
+  frenzyActive:false, frenzyUntil:0, frenzyNextAt:0,
+  hopActive:false, hopUntil:0, hopReadyAt:0,
+  // Dance Party
+  danceMeter:0,
+  dancing:false,
+  danceQuirkActive:false,
+  danceSkipArmedAt:0,
+  danceFlourishTimer:null, danceFinalTimer:null, danceEndTimer:null,
+  danceFartJokeTimer:null, danceParticleInterval:null,
+};
+
+/* ============================================================
+   SCREEN MANAGEMENT
+   ============================================================ */
+function showScreen(name){
+  Object.values(screens).forEach(s=>s.classList.remove('active'));
+  screens[name].classList.add('active');
+  state.screen=name;
+}
+
+/* ============================================================
+   CHARACTER SELECT UI
+   ============================================================ */
+function buildCharacterCards(){
+  cardGrid.innerHTML='';
+  CHARACTERS.forEach(ch=>{
+    const item = ITEMS[ch.correctItem];
+    const card = document.createElement('div');
+    card.className='char-card';
+    card.innerHTML = `
+      <div class="card-face">${ch.emoji}</div>
+      <h3>${ch.name}</h3>
+      <p class="flavor">${ch.flavor}</p>
+      <span class="correct-tag">${item.emoji} ${item.label}</span>
+      <div class="signature-move">
+        <span class="signature-label">Signature Move</span>
+        <span class="signature-name">${ch.danceName} <span class="signature-preview">${ch.danceEmoji||'🕺'}</span></span>
+      </div>
+    `;
+    card.addEventListener('click',()=>{
+      Audio_.play('uiTap');
+      startGame(ch);
+    });
+    cardGrid.appendChild(card);
+  });
+}
+
+/* ============================================================
+   CHARACTER RENDER (skin the DOM anatomy per selected animal)
+   ============================================================ */
+function applyCharacterSkin(ch){
+  characterEl.className='';
+  characterEl.classList.add('char-'+ch.id);
+  charInner.classList.remove('golden-catch');
+  document.documentElement.style.setProperty(ch.colorVar, ch.color);
+
+  // Reset every character-specific part back to its bare class before
+  // re-skinning. Adding-without-removing here used to let a previous
+  // character's color class linger (e.g. cat -> dog kept ".cat" around),
+  // and since CSS cascade priority follows stylesheet order rather than
+  // class order, that stale class could silently keep winning.
+  headEl.className = 'head';
+  bodyEl.className = 'body';
+  headEl.classList.add(ch.cssClass);
+  bodyEl.classList.add(ch.cssClass);
+
+  earL.className = 'ear ear-left'+(ch.ears==='cat'?' ear-cat':'');
+  earR.className = 'ear ear-right'+(ch.ears==='cat'?' ear-cat':'');
+  earL.classList.add(ch.cssClass);
+  earR.classList.add(ch.cssClass);
+  earL.hidden = ch.ears==='none';
+  earR.hidden = ch.ears==='none';
+
+  armL.className = 'arm arm-left '+ch.cssClass;
+  armR.className = 'arm arm-right '+ch.cssClass;
+  armL.hidden = !ch.hasArms;
+  armR.hidden = !ch.hasArms;
+
+  tailEl.className = 'tail '+ch.cssClass;
+  tailEl.hidden = !ch.hasTail;
+
+  // Dance-only anatomy (legs, oversized rump, belly-swirl, side-turn
+  // snout) — always re-skinned here so it's correct the instant it's
+  // revealed for a Dance Party, but stays hidden the rest of the time.
+  legBack.className = 'leg leg-back '+ch.cssClass;
+  legFront.className = 'leg leg-front '+ch.cssClass;
+  rumpEl.className = 'rump '+ch.cssClass;
+  snoutEl.className = 'snout '+ch.cssClass;
+
+  hornEl.hidden = !ch.hasHorn;
+  maneEl.hidden = !ch.hasMane;
+  spikesEl.hidden = !ch.hasSpikes;
+
+  // remove old stripes
+  characterEl.querySelectorAll('.stripe').forEach(n=>n.remove());
+  if(ch.stripes){
+    const widths=[16,20,16];
+    const tops=[9,16,23];
+    for(let i=0;i<3;i++){
+      const s=document.createElement('div');
+      s.className='stripe';
+      const w=widths[i];
+      s.style.cssText=`width:${w}px;height:5px;top:${tops[i]}px;left:${48-w/2}px;`;
+      headEl.appendChild(s);
+    }
+  }
+}
+
+/* ============================================================
+   GAME LIFECYCLE
+   ============================================================ */
+function startGame(ch){
+  state.character = ch;
+  state.score=0;
+  state.lives=START_LIVES;
+  state.fartMeter=0;
+  state.fartPending=false;
+  state.swallowed=[];
+  state.stats={correct:0,golden:0,farts:0};
+  state.items.forEach(it=>it.el.remove());
+  state.items=[];
+  particleLayer.innerHTML=''; popupLayer.innerHTML='';
+  const lv = levelForScore(0);
+  state.levelNumber=lv.number; state.levelCfg=lv.cfg;
+
+  applyCharacterSkin(ch);
+  updateHUD();
+
+  // measure AFTER the screen is shown — #playArea has display:none (and
+  // therefore zero size) until it's the active screen, so measuring
+  // earlier would center the animal on a width of 0.
+  showScreen('game');
+  measurePlayArea();
+  state.animalX = state.playW/2;
+  state.targetX = state.animalX;
+  renderAnimalPosition();
+
+  // reset later-level chaos mechanics (harmless even on tiers that don't
+  // use them yet — updateMechanics() only acts on them when the current
+  // level config enables them)
+  playArea.classList.remove('gusting-left','gusting-right','frenzy','shake');
+  charInner.classList.remove('hop');
+  windBadgeEl.classList.remove('show');
+  frenzyBannerEl.classList.remove('show');
+  hopBtn.classList.remove('cooling');
+  const seedNow = performance.now();
+  state.windActive=false; state.windNextAt = seedNow + rand(WIND_MIN_GAP, WIND_MAX_GAP);
+  state.frenzyActive=false; state.frenzyNextAt = seedNow + rand(FRENZY_MIN_GAP, FRENZY_MAX_GAP);
+  state.hopActive=false; state.hopReadyAt=0;
+
+  // Dance Party reset — also guards against starting a fresh game while
+  // a previous one was mid-celebration (e.g. "choose another animal")
+  clearTimeout(state.danceFlourishTimer);
+  clearTimeout(state.danceFinalTimer);
+  clearTimeout(state.danceEndTimer);
+  clearTimeout(state.danceFartJokeTimer);
+  clearInterval(state.danceParticleInterval);
+  state.dancing=false; state.danceMeter=0; state.danceQuirkActive=false;
+  dancePartyBannerEl.classList.remove('show');
+
+  state.running=true;
+  state.lastTime=seedNow;
+  clearTimeout(state.spawnTimer);
+  scheduleSpawn(500);
+  requestAnimationFrame(loop);
+}
+
+function measurePlayArea(){
+  const r = playArea.getBoundingClientRect();
+  state.playW=r.width; state.playH=r.height;
+}
+window.addEventListener('resize', measurePlayArea);
+
+/* ============================================================
+   INPUT — drag (touch + mouse) with arrow-key fallback
+   ============================================================ */
+let dragging=false;
+function pointerXtoLocal(clientX){
+  const r = playArea.getBoundingClientRect();
+  return clamp(clientX - r.left, 0, r.width);
+}
+function onPointerDown(e){
+  dragging=true;
+  const x = e.touches ? e.touches[0].clientX : e.clientX;
+  state.targetX = pointerXtoLocal(x);
+}
+function onPointerMove(e){
+  if(!dragging) return;
+  const x = e.touches ? e.touches[0].clientX : e.clientX;
+  state.targetX = pointerXtoLocal(x);
+  e.preventDefault();
+}
+function onPointerUp(){ dragging=false; }
+
+playArea.addEventListener('touchstart', onPointerDown, {passive:true});
+playArea.addEventListener('touchmove', onPointerMove, {passive:false});
+playArea.addEventListener('touchend', onPointerUp);
+playArea.addEventListener('mousedown', onPointerDown);
+window.addEventListener('mousemove', onPointerMove);
+window.addEventListener('mouseup', onPointerUp);
+
+// Dance Party tap-to-skip: allowed once DANCE_SKIP_ELIGIBLE_AT has
+// passed (maybeSkipDance no-ops before that and whenever not dancing),
+// so this is harmless to leave attached during normal gameplay.
+playArea.addEventListener('touchstart', maybeSkipDance, {passive:true});
+playArea.addEventListener('mousedown', maybeSkipDance);
+
+window.addEventListener('keydown', (e)=>{
+  if(state.screen!=='game') return;
+  const step=42;
+  if(e.key==='ArrowLeft'){ state.targetX = clamp(state.targetX-step,0,state.playW); }
+  else if(e.key==='ArrowRight'){ state.targetX = clamp(state.targetX+step,0,state.playW); }
+  else if(e.key===' '||e.code==='Space'||e.key==='ArrowUp'){ e.preventDefault(); triggerHop(); }
+});
+
+/* ============================================================
+   SPAWNER
+   ============================================================ */
+function pickSpawnKind(){
+  const cfg = state.levelCfg;
+  const correctId = state.character.correctItem;
+  const isWrong = Math.random() < cfg.wrongChance;
+  if(isWrong){
+    const others = Object.keys(ITEMS).filter(id=>id!==correctId);
+    return { itemId: choice(others), golden:false };
+  }
+  const golden = Math.random() < GOLDEN_CHANCE;
+  return { itemId: correctId, golden };
+}
+
+// Shared item-creation path for a single falling entity, whether it's
+// regular food (kind:'food', selected via pickSpawnKind()) or a hazard
+// (kind:'hazard', picked from HAZARDS) — used by spawnItem() for normal
+// single drops and by spawnFoodPair()/spawnHazardWall() for the
+// coordinated multi-item "patterns" that start showing up in tier 3+.
+function createFallingItem(kind, foodKind, baseX, size){
+  const cfg = state.levelCfg;
+  let def, itemId, golden=false;
+  if(kind==='hazard'){
+    const hz = choice(HAZARDS);
+    def = hz; itemId = hz.id;
+  } else {
+    itemId = foodKind.itemId;
+    golden = foodKind.golden;
+    def = ITEMS[itemId];
+  }
+  const el = document.createElement('div');
+  el.className = 'falling-item'+(golden?' golden':'')+(kind==='hazard'?' hazard':'');
+  el.style.fontSize = size+'px';
+  el.textContent = def.emoji;
+  if(golden){
+    const ring=document.createElement('div'); ring.className='golden-ring'; el.appendChild(ring);
+  }
+  fallingLayer.appendChild(el);
+  const speedMult = (golden?0.9:1) * (state.frenzyActive?FRENZY_SPEED_MULT:1);
+  const driftScale = kind==='hazard' ? 0.6 : 1; // hazards drift a bit less so dodging stays fair
+  const item = {
+    id:++state.itemSeq,
+    kind, itemId, golden,
+    baseX, x:baseX, y:-size,
+    size,
+    speed: rand(cfg.fallSpeedMin, cfg.fallSpeedMax) * speedMult,
+    rotation: rand(0,360),
+    rotSpeed: rand(-70,70),
+    driftAmp: rand(cfg.driftMin,cfg.driftMax)*driftScale,
+    driftFreq: rand(0.4,0.9),
+    driftPhase: rand(0,Math.PI*2),
+    spawnTime: performance.now(),
+    el, resolved:false,
+  };
+  state.items.push(item);
+  return item;
+}
+
+function spawnItem(){
+  measurePlayArea();
+  const cfg = state.levelCfg;
+  if(cfg.hazardChance && Math.random() < cfg.hazardChance){
+    const size = rand(30,38);
+    const baseX = rand(size, Math.max(size,state.playW-size));
+    createFallingItem('hazard', null, baseX, size);
+    return;
+  }
+  const kind = pickSpawnKind();
+  const size = kind.golden ? rand(38,46) : rand(30,40);
+  const baseX = rand(size, Math.max(size,state.playW-size));
+  createFallingItem('food', kind, baseX, size);
+}
+
+// two food items falling in sync across separate lanes — forces a lane
+// choice instead of pure reflex catching
+function spawnFoodPair(){
+  const w = state.playW;
+  [w*0.28, w*0.72].forEach(laneX=>{
+    const kind = pickSpawnKind();
+    const size = kind.golden ? rand(36,44) : rand(28,36);
+    const baseX = clamp(laneX+rand(-14,14), size, Math.max(size,w-size));
+    createFallingItem('food', kind, baseX, size);
+  });
+}
+
+// a row of hazards across most of the width. Usually leaves one lane
+// clear so a sideways dodge is still enough; occasionally (30%) there's
+// no gap at all — that's the moment the hop-dodge actually earns its
+// keep instead of just being a novelty button.
+function spawnHazardWall(){
+  const w = state.playW;
+  const laneXs = [w*0.2, w*0.5, w*0.8];
+  const fullWall = Math.random() < 0.3;
+  const gapLane = fullWall ? -1 : (Math.random()*3|0);
+  laneXs.forEach((laneX,i)=>{
+    if(i===gapLane) return;
+    const size = rand(30,36);
+    const baseX = clamp(laneX+rand(-10,10), size, Math.max(size,w-size));
+    createFallingItem('hazard', null, baseX, size);
+  });
+}
+
+function spawnPattern(){
+  measurePlayArea();
+  const cfg = state.levelCfg;
+  const doHazardWall = cfg.hazardChance>0 && Math.random()<0.45;
+  if(doHazardWall){ spawnHazardWall(); } else { spawnFoodPair(); }
+}
+
+function spawnTick(){
+  if(!state.running) return;
+  const cfg = state.levelCfg;
+  const cap = cfg.maxSimultaneous + (state.frenzyActive?2:0);
+  if(state.items.length >= cap) return;
+  if(cfg.patternChance && Math.random() < cfg.patternChance){
+    spawnPattern();
+  } else {
+    spawnItem();
+  }
+}
+
+function scheduleSpawn(customDelay){
+  clearTimeout(state.spawnTimer);
+  const cfg = state.levelCfg;
+  let delay = customDelay!=null ? customDelay : cfg.spawnInterval*rand(0.7,1.25);
+  if(state.frenzyActive && customDelay==null){ delay *= 0.5; } // frenzy: spawns come twice as often
+  state.spawnTimer = setTimeout(()=>{
+    if(state.running){ spawnTick(); scheduleSpawn(); }
+  }, delay);
+}
+
+/* ============================================================
+   MAIN LOOP
+   ============================================================ */
+const CHAR_BOTTOM = 16;      // px, matches #character bottom in CSS
+const CHAR_MOUTH_FROM_BOTTOM = 62; // approx mouth height above character's own bottom
+const CATCH_WINDOW = 34;     // px tolerance around the mouth line (generous on purpose)
+const CATCH_HALF_WIDTH = 52; // px horizontal reach of the mouth
+
+function loop(now){
+  if(!state.running) return;
+  const dt = Math.min((now-state.lastTime)/1000, 0.05);
+  state.lastTime = now;
+
+  if(!state.dancing) updateMechanics(now);
+
+  // animal follow — frozen during a Dance Party (recentered once at the
+  // start for the "camera moves closer" close-up; no need to keep
+  // chasing targetX while the player just watches the routine)
+  if(!state.dancing){
+    state.animalX = lerp(state.animalX, state.targetX, 0.28);
+    state.animalX = clamp(state.animalX, 59, state.playW-59);
+    const windPush = computeWindPush(now);
+    if(windPush) state.animalX = clamp(state.animalX+windPush, 59, state.playW-59);
+  }
+  renderAnimalPosition();
+
+  if(state.hopActive || now < state.hopReadyAt){ hopBtn.classList.add('cooling'); }
+  else { hopBtn.classList.remove('cooling'); }
+
+  const mouthY = state.playH - (CHAR_BOTTOM + CHAR_MOUTH_FROM_BOTTOM);
+
+  for(let i=state.items.length-1;i>=0;i--){
+    const it = state.items[i];
+    // during a Dance Party items just crawl by, harmlessly, in the
+    // background — "pause or dramatically slow down falling objects"
+    const itemDt = state.dancing ? dt*DANCE_ITEM_SLOWMO : dt;
+    it.y += it.speed*itemDt;
+    it.rotation += it.rotSpeed*itemDt;
+    const tSec = (now-it.spawnTime)/1000;
+    it.x = clamp(it.baseX + Math.sin(tSec*it.driftFreq*Math.PI*2+it.driftPhase)*it.driftAmp, it.size/2, state.playW-it.size/2);
+
+    it.el.style.transform = `translate3d(${it.x-it.size/2}px, ${it.y}px, 0) rotate(${it.rotation}deg)`;
+
+    if(it.resolved) continue;
+    if(state.dancing) continue; // enjoy the show — nothing resolves mid-party
+
+    const itemCenterY = it.y + it.size/2;
+    const withinWindow = Math.abs(itemCenterY - mouthY) <= CATCH_WINDOW;
+    const withinX = Math.abs(it.x - state.animalX) <= (CATCH_HALF_WIDTH + it.size*0.25);
+
+    if(withinWindow && withinX){
+      if(state.hopActive){
+        // airborne: hazards sail harmlessly underneath; food just keeps
+        // falling uncaught (the cost of using hop as an escape button)
+        if(it.kind==='hazard'){
+          it.resolved=true;
+          resolveHazardDodge(it);
+          removeItem(i);
+          continue;
+        }
+      } else {
+        it.resolved=true;
+        if(it.kind==='hazard'){ resolveHazardHit(it); } else { resolveCatch(it); }
+        removeItem(i);
+        continue;
+      }
+    }
+
+    if(it.y - it.size > state.playH + 10){
+      it.resolved=true;
+      if(it.kind!=='hazard'){ resolveMiss(it); } // a hazard reaching the floor = a successful dodge
+      removeItem(i);
+      continue;
+    }
+  }
+
+  requestAnimationFrame(loop);
+}
+
+function removeItem(idx){
+  const it = state.items[idx];
+  it.el.remove();
+  state.items.splice(idx,1);
+}
+
+function renderAnimalPosition(){
+  characterEl.style.transform = `translateX(${state.animalX-59}px)`;
+}
+
+/* ============================================================
+   LATER-LEVEL CHAOS MECHANICS — wind gusts, frenzy bursts, hop-dodge.
+   All gated behind the current level's cfg flags, so tiers 1-2 run
+   exactly as before; updateMechanics() runs once per animation frame.
+   ============================================================ */
+function computeWindPush(now){
+  if(!state.windActive) return 0;
+  const p = clamp((now-state.windStart)/WIND_DURATION, 0, 1);
+  const envelope = Math.sin(p*Math.PI); // smooth ramp up then back down
+  return state.windDir * WIND_MAX_PUSH * envelope;
+}
+
+function showWindBadge(dir){
+  windBadgeEl.textContent = dir<0 ? '💨 ←' : '💨 →';
+  windBadgeEl.classList.add('show');
+}
+function hideWindBadge(){ windBadgeEl.classList.remove('show'); }
+
+function startFrenzy(now){
+  state.frenzyActive = true;
+  state.frenzyUntil = now + FRENZY_DURATION;
+  Audio_.play('frenzyStart');
+  playArea.classList.add('frenzy');
+  frenzyBannerEl.classList.remove('show'); void frenzyBannerEl.offsetWidth; frenzyBannerEl.classList.add('show');
+  scheduleSpawn(120); // snap the spawn cadence to the frenzy pace right away
+}
+function endFrenzy(now){
+  state.frenzyActive = false;
+  state.frenzyNextAt = now + rand(FRENZY_MIN_GAP, FRENZY_MAX_GAP);
+  playArea.classList.remove('frenzy');
+  scheduleSpawn(200);
+}
+
+function updateMechanics(now){
+  const cfg = state.levelCfg;
+
+  if(cfg.windEnabled){
+    if(!state.windActive && now>=state.windNextAt){
+      state.windActive = true;
+      state.windStart = now;
+      state.windDir = Math.random()<0.5 ? -1 : 1;
+      Audio_.play('windGust');
+      playArea.classList.remove('gusting-left','gusting-right');
+      playArea.classList.add(state.windDir<0 ? 'gusting-left' : 'gusting-right');
+      showWindBadge(state.windDir);
+    } else if(state.windActive && now-state.windStart>=WIND_DURATION){
+      state.windActive = false;
+      playArea.classList.remove('gusting-left','gusting-right');
+      hideWindBadge();
+      state.windNextAt = now + rand(WIND_MIN_GAP, WIND_MAX_GAP);
+    }
+  } else if(state.windActive){
+    state.windActive = false;
+    playArea.classList.remove('gusting-left','gusting-right');
+    hideWindBadge();
+  }
+
+  if(cfg.frenzyEnabled){
+    if(!state.frenzyActive && now>=state.frenzyNextAt){ startFrenzy(now); }
+    else if(state.frenzyActive && now>=state.frenzyUntil){ endFrenzy(now); }
+  } else if(state.frenzyActive){
+    endFrenzy(now);
+  }
+
+  if(state.hopActive && now>=state.hopUntil){
+    state.hopActive = false;
+    charInner.classList.remove('hop');
+  }
+}
+
+function triggerHop(){
+  if(state.screen!=='game' || !state.running) return;
+  const now = performance.now();
+  if(state.hopActive || now < state.hopReadyAt) return;
+  state.hopActive = true;
+  state.hopUntil = now + HOP_DURATION;
+  state.hopReadyAt = now + HOP_COOLDOWN;
+  Audio_.play('hop');
+  charInner.classList.remove('hop'); void charInner.offsetWidth; charInner.classList.add('hop');
+}
+
+/* ============================================================
+   CATCH / MISS RESOLUTION
+   ============================================================ */
+function resolveCatch(it){
+  const correct = it.itemId === state.character.correctItem;
+  if(correct){
+    handleCorrectCatch(it);
+  } else {
+    handleWrongSwallow(it);
+  }
+}
+
+function resolveMiss(it){
+  const correct = it.itemId === state.character.correctItem;
+  if(correct){
+    loseLife();
+  }
+  // wrong items simply fall off-screen harmlessly
+}
+
+function handleCorrectCatch(it){
+  const gain = it.golden ? 5 : 1;
+  state.score += gain;
+  state.stats.correct++;
+  if(it.golden) state.stats.golden++;
+  updateHUD();
+  Audio_.play(it.golden?'goldenCatch':'correctCatch');
+  animateMouthSnap(it.golden);
+  spawnPopup(it.x, state.playH-(CHAR_BOTTOM+CHAR_MOUTH_FROM_BOTTOM), (it.golden?`+${gain}!`:`+${gain}`), it.golden?'gold':'');
+  spawnParticles(it.x, state.playH-(CHAR_BOTTOM+CHAR_MOUTH_FROM_BOTTOM), it.golden?12:6, it.golden);
+  addDanceEnergy(it.golden ? 3 : 1);
+  checkLevelUp();
+}
+
+function handleWrongSwallow(it){
+  if(state.fartPending) return; // a fart is already queued; don't overstuff the meter
+  state.swallowed.push(it.itemId);
+  state.fartMeter = Math.min(state.fartMeter+1, FART_LIMIT);
+  updateHUD();
+  Audio_.play('wrongSwallow');
+  animatePanicSwallow();
+  fartBadgeEl.classList.remove('pulse'); void fartBadgeEl.offsetWidth; fartBadgeEl.classList.add('pulse');
+  if(state.fartMeter >= FART_LIMIT){
+    state.fartPending = true;
+    setTimeout(triggerFart, 260);
+  }
+}
+
+function loseLife(popupText, soundName){
+  const wasAlive = state.lives>0;
+  state.lives = Math.max(0, state.lives-1);
+  updateHUD();
+  Audio_.play(soundName||'lostLife');
+  charInner.classList.remove('panic');
+  void charInner.offsetWidth;
+  charInner.classList.add('panic');
+  setTimeout(()=>charInner.classList.remove('panic'), 420);
+  spawnPopup(state.animalX, state.playH-140, popupText||'MISSED!', 'bad');
+  if(state.lives<=0 && wasAlive){
+    setTimeout(triggerGameOver, 350);
+  }
+}
+
+// hit a hazard head-on: costs a life, same as missing a correct item,
+// but with its own punchier sound/popup/impact-burst so it reads as
+// "ouch" rather than "oops, missed my snack"
+function resolveHazardHit(it){
+  loseLife('BOOM!', 'hazardHit');
+  playArea.classList.remove('shake'); void playArea.offsetWidth; playArea.classList.add('shake');
+  spawnParticles(it.x, it.y+it.size/2, 14, false, false, null, 'impact');
+}
+
+// dodged a hazard via a well-timed hop — small reward so hop feels like
+// a skill play, not just a panic button
+function resolveHazardDodge(it){
+  state.score += 2;
+  updateHUD();
+  spawnPopup(it.x, it.y+it.size/2, 'PHEW +2', 'gold');
+}
+
+/* ============================================================
+   ANIMATIONS
+   ============================================================ */
+function animateMouthSnap(golden){
+  charInner.classList.add('mouth-open');
+  charInner.classList.add('squash');
+  if(golden) charInner.classList.add('golden-catch');
+  setTimeout(()=>{
+    charInner.classList.remove('mouth-open');
+    charInner.classList.remove('golden-catch');
+    charInner.classList.add('happy');
+    setTimeout(()=>charInner.classList.remove('happy'), 380);
+  }, golden?290:220);
+  setTimeout(()=>charInner.classList.remove('squash'),300);
+}
+
+function animatePanicSwallow(){
+  charInner.classList.add('panic');
+  const level = Math.min(state.fartMeter,3);
+  bodyEl.classList.remove('belly-1','belly-2','belly-3');
+  if(level>0) bodyEl.classList.add('belly-'+level);
+  setTimeout(()=>charInner.classList.remove('panic'), 380);
+}
+
+function triggerFart(){
+  state.fartPending = false;
+  const expelled = state.swallowed.slice();
+  state.score = Math.max(0, state.score - expelled.length);
+  state.stats.farts++;
+  state.swallowed=[];
+  state.fartMeter=0;
+  bodyEl.classList.remove('belly-1','belly-2','belly-3');
+  // a real fart event is a small comedic setback for the dance meter too
+  // — not enough to feel punishing, just enough to matter
+  state.danceMeter = clamp(state.danceMeter-2, 0, DANCE_METER_MAX);
+  updateHUD();
+  Audio_.play('fart');
+
+  // pick a side at random each time so the blast direction varies
+  const dir = Math.random()<0.5 ? 'left' : 'right';
+
+  charInner.classList.remove('fart-turn'); void charInner.offsetWidth;
+  charInner.classList.add('fart-turn','panic');
+  setTimeout(()=>charInner.classList.remove('panic'), 480);
+  playArea.classList.remove('shake'); void playArea.offsetWidth; playArea.classList.add('shake');
+
+  spawnPopup(state.animalX, state.playH-190, 'PFFFT!', 'pfft');
+  setTimeout(()=>{
+    spawnPopup(state.animalX, state.playH-160, `-${expelled.length}`, 'bad');
+  }, 160);
+
+  // fire the visible blast ~220ms in, timed to land right as the
+  // character is edge-on mid-turn (see the fartTurn keyframes) —
+  // that's what sells "turned around to let it rip" instead of
+  // "randomly detonated where it stood"
+  setTimeout(()=>{
+    fartCloudEl.className = 'fart-cloud dir-'+dir;
+    void fartCloudEl.offsetWidth;
+    fartCloudEl.classList.add('active');
+    const puff2 = fartCloudEl.cloneNode(true); puff2.id='';
+    const puff3 = fartCloudEl.cloneNode(true); puff3.id='';
+    fartCloudEl.parentElement.appendChild(puff2);
+    fartCloudEl.parentElement.appendChild(puff3);
+    void puff2.offsetWidth; void puff3.offsetWidth;
+    puff2.classList.add('puff2');
+    puff3.classList.add('puff3');
+    setTimeout(()=>{ puff2.remove(); puff3.remove(); }, 950);
+
+    // a directional cone (not a full 360° radial burst) so this reads
+    // as a sideways blast rather than an explosion, and stays low so
+    // it doesn't cover the falling-item lane above
+    spawnParticles(state.animalX, state.playH-50, 18, false, true, dir);
+
+    // eject the swallowed items flying out the same side
+    expelled.forEach((itemId,i)=>{
+      ejectItem(itemId, i, dir);
+    });
+  }, 220);
+
+  setTimeout(()=>{
+    charInner.classList.remove('fart-turn');
+    playArea.classList.remove('shake');
+  }, 820);
+}
+
+function ejectItem(itemId, index, dir){
+  const def = ITEMS[itemId];
+  const el = document.createElement('div');
+  el.className='particle';
+  el.style.fontSize='1.6rem';
+  el.textContent = def.emoji;
+  const startX = state.animalX + rand(-8,8);
+  const startY = state.playH - 56;
+  el.style.transform = `translate3d(${startX}px, ${startY}px, 0)`;
+  particleLayer.appendChild(el);
+  const sideSign = dir==='left' ? -1 : 1;
+  // biased toward the blast side and kept low, with a little per-item spread
+  const dx = sideSign*rand(70,170) + (index-1)*26;
+  const dy = rand(-30,0);
+  const t0 = performance.now();
+  const dur = 700+rand(0,200);
+  function anim(now){
+    const p = Math.min((now-t0)/dur,1);
+    const ease = 1-Math.pow(1-p,2);
+    const x = startX + dx*ease;
+    const y = startY + dy*ease + 220*p*p; // gravity fall
+    const rot = index%2? p*380 : -p*380;
+    el.style.opacity = 1-p;
+    el.style.transform = `translate3d(${x}px, ${y}px, 0) rotate(${rot}deg)`;
+    if(p<1) requestAnimationFrame(anim); else el.remove();
+  }
+  requestAnimationFrame(anim);
+}
+
+function spawnParticles(x,y,count,golden,isFart,dir,variant,customEmojis){
+  const emojis = customEmojis || (variant==='impact' ? ['💥','⚡','😵‍💫','💫'] : isFart ? ['💨','⭐','💫','🌀'] : golden ? ['✨','⭐','🌟'] : ['✨','🎉']);
+  for(let i=0;i<count;i++){
+    const el=document.createElement('div');
+    el.className='particle';
+    el.textContent=choice(emojis);
+    el.style.fontSize = (golden?1.3:isFart?1.15:1)+rand(-.1,.3)+'rem';
+    particleLayer.appendChild(el);
+    let angle;
+    if(isFart){
+      // a narrow cone toward the blast side, mostly horizontal, instead
+      // of a full-circle burst (which is what read as "exploding")
+      const base = dir==='left' ? Math.PI : 0;
+      angle = base + rand(-0.5,0.5);
+    } else {
+      angle = rand(0,Math.PI*2);
+    }
+    const dist = isFart ? rand(55,150) : rand(24,golden?90:60);
+    const dx=Math.cos(angle)*dist, dy=Math.sin(angle)*dist - (isFart?6:20);
+    const t0=performance.now(); const dur=(isFart?600:500)+rand(0,300);
+    (function frame(now){
+      const p=Math.min((now-t0)/dur,1);
+      el.style.opacity=1-p;
+      el.style.transform=`translate3d(${x+dx*p}px, ${y+dy*p+60*p*p}px,0) scale(${1-p*0.4})`;
+      if(p<1) requestAnimationFrame(frame); else el.remove();
+    })(t0);
+  }
+}
+
+function spawnPopup(x,y,text,cls){
+  const el=document.createElement('div');
+  el.className='popup'+(cls?' '+cls:'');
+  el.textContent=text;
+  // position via left/top; the popupFloat keyframes own the transform
+  // (their translate(-50%, ...) steps center the text on x for us)
+  el.style.left=x+'px';
+  el.style.top=y+'px';
+  popupLayer.appendChild(el);
+  setTimeout(()=>el.remove(),1000);
+}
+
+/* ============================================================
+   LEVELS
+   ============================================================ */
+function checkLevelUp(){
+  const lv = levelForScore(state.score);
+  if(lv.number !== state.levelNumber){
+    state.levelNumber = lv.number;
+    state.levelCfg = lv.cfg;
+    updateHUD();
+    Audio_.play('levelUp');
+    levelBannerEl.textContent = `LEVEL ${lv.number}!`;
+    levelBannerEl.classList.remove('show'); void levelBannerEl.offsetWidth; levelBannerEl.classList.add('show');
+    celebrateLevelUp();
+  }
+}
+
+function celebrateLevelUp(){
+  // a comically excessive triple-backflip cheer — gameplay (falling
+  // items, collisions) keeps running underneath, this is pure flourish
+  charInner.classList.remove('celebrate'); void charInner.offsetWidth;
+  charInner.classList.add('celebrate','happy','mouth-open');
+  setTimeout(()=>charInner.classList.remove('mouth-open'), 480);
+  setTimeout(()=>charInner.classList.remove('celebrate','happy'), 1060);
+  spawnParticles(state.animalX, state.playH-120, 16, true, false);
+}
+
+/* ============================================================
+   DANCE PARTY — the character-specific celebration reward. Driven
+   entirely by each CHARACTERS entry's dance* config (see CONFIG at
+   the top): danceName, danceAnimation, danceMusic, danceParticles,
+   danceFinalPose, danceQuirkChance, danceShowsArms, danceShowsLegs,
+   hasRump, hasBellySwirl. Adding a new animal's dance later means adding
+   those properties and a matching set of
+   .dance-<id>/.dance-flourish-<id>/.dance-final-<id> CSS rules —
+   nothing in this orchestration logic is per-character.
+
+   Every dance also turns the animal to the side (.dance-turned, added
+   generically below) so the signature move — Dino's footwork, Cat's
+   circling belly, Unicorn's twerking rump, Dog's breakdance — reads
+   clearly instead of being hidden behind a front-facing silhouette.
+   ============================================================ */
+function addDanceEnergy(amount){
+  if(state.dancing) return; // already celebrating — don't double-trigger
+  state.danceMeter = clamp(state.danceMeter+amount, 0, DANCE_METER_MAX);
+  updateHUD();
+  danceBadgeEl.classList.remove('pulse'); void danceBadgeEl.offsetWidth; danceBadgeEl.classList.add('pulse');
+  if(state.danceMeter >= DANCE_METER_MAX){
+    triggerDanceParty();
+  }
+}
+
+function triggerDanceParty(){
+  if(state.dancing) return;
+  const ch = state.character;
+  state.dancing = true;
+  state.danceMeter = 0;
+  updateHUD();
+
+  // pause new spawns for the duration — existing items just crawl at
+  // slow-motion speed (see loop()) rather than vanishing or piling up
+  clearTimeout(state.spawnTimer);
+
+  const quirk = Math.random() < (ch.danceQuirkChance||0);
+  state.danceQuirkActive = quirk;
+
+  // 1. announce
+  dancePartyBannerEl.classList.remove('show'); void dancePartyBannerEl.offsetWidth; dancePartyBannerEl.classList.add('show');
+  Audio_.play('levelUp');
+
+  // 2/3. falling objects slow way down (loop()) + camera moves in
+  playArea.classList.add('dance-zoom');
+
+  // recenter for a clean close-up — the dance is a cutscene-like beat,
+  // not something the player needs to keep steering during
+  state.animalX = state.playW/2; state.targetX = state.animalX;
+  renderAnimalPosition();
+
+  // 4. start the signature dance — clear any gameplay-reaction classes
+  // first so nothing fights the dance animation's own transform
+  charInner.classList.remove('mouth-open','squash','panic','happy','celebrate','hop','fart-turn','golden-catch','dance-embarrassed');
+  bodyEl.classList.remove('belly-1','belly-2','belly-3'); // dance looks its best at a normal silhouette
+  charInner.classList.add('dance-'+ch.danceAnimation, 'dance-turned');
+  if(quirk) charInner.classList.add('dance-quirk');
+
+  if(ch.danceShowsArms){
+    armL.hidden=false; armR.hidden=false;
+    armL.className='arm arm-left '+ch.cssClass;
+    armR.className='arm arm-right '+ch.cssClass;
+  }
+  // turn to the side: reveal legs/feet, and each character's signature
+  // extra anatomy (unicorn's rump, cat's belly-swirl) so the specific
+  // move being celebrated is unmistakable
+  snoutEl.hidden = false;
+  if(ch.danceShowsLegs) legsEl.hidden = false;
+  if(ch.hasRump) rumpEl.hidden = false;
+  if(ch.hasBellySwirl) bellySwirlEl.hidden = false;
+
+  // 5. character-specific musical sting
+  DanceMusic.play(ch.danceMusic, DANCE_PARTY_DURATION/1000);
+
+  // 6. ridiculous particles, continuously through the main phase
+  state.danceParticleInterval = setInterval(()=>{
+    spawnParticles(state.animalX, state.playH-130, 3, false, false, null, 'dance', ch.danceParticles);
+  }, 220);
+
+  // rare harmless fart-during-dance joke (see interaction note below) —
+  // only even considered when the real fart meter is already genuinely
+  // close to full, and even then only a small chance, so it stays rare
+  state.danceFartJokeTimer = null;
+  if(state.fartMeter >= FART_LIMIT-1 && Math.random() < DANCE_FART_JOKE_CHANCE){
+    state.danceFartJokeTimer = setTimeout(playDanceFartJoke, DANCE_PARTY_DURATION*0.5);
+  }
+
+  // mid-routine flourish (spin / turn / jump / stomp — per character)
+  state.danceFlourishTimer = setTimeout(()=>{
+    charInner.classList.add('dance-flourish-'+ch.danceAnimation);
+    if(ch.id==='dino'){
+      // "the final stomp can briefly shake the screen" — the flourish
+      // IS dino's big stomp moment
+      playArea.classList.remove('shake'); void playArea.offsetWidth; playArea.classList.add('shake');
+      setTimeout(()=>playArea.classList.remove('shake'), 450);
+    }
+  }, DANCE_PARTY_DURATION*0.42);
+
+  // 8. finish with the funny final pose, then...
+  state.danceFinalTimer = setTimeout(finishDancePhase, DANCE_PARTY_DURATION-700);
+  // 9. ...return smoothly to normal gameplay
+  state.danceEndTimer = setTimeout(endDanceParty, DANCE_PARTY_DURATION);
+
+  state.danceSkipArmedAt = performance.now() + DANCE_SKIP_ELIGIBLE_AT;
+}
+
+function finishDancePhase(){
+  const ch = state.character;
+  charInner.classList.remove('dance-'+ch.danceAnimation, 'dance-flourish-'+ch.danceAnimation);
+  charInner.classList.add('dance-final-'+ch.danceAnimation);
+  // unicorn's signature huge rainbow burst lands right on the final beat
+  if(ch.id==='unicorn'){
+    spawnParticles(state.animalX, state.playH-140, state.danceQuirkActive?70:30, false,false,null,'dance', ['🌈','✨','🦄']);
+  }
+}
+
+// a rare, purely cosmetic beat: NEVER touches the real fart meter, score,
+// or lives — the actual fart mechanic still only fires through the
+// normal 3-wrong-swallows path in triggerFart(). This is just a visual
+// wink for when the meter already happens to be nearly full.
+function playDanceFartJoke(){
+  Audio_.play('fart');
+  spawnPopup(state.animalX, state.playH-190, 'pfft', '');
+  charInner.classList.add('dance-embarrassed');
+  setTimeout(()=>charInner.classList.remove('dance-embarrassed'), 500);
+  spawnParticles(state.animalX, state.playH-60, 5, false, true, Math.random()<0.5?'left':'right');
+}
+
+function maybeSkipDance(){
+  if(!state.dancing) return;
+  if(performance.now() < state.danceSkipArmedAt) return;
+  clearTimeout(state.danceFlourishTimer);
+  clearTimeout(state.danceFinalTimer);
+  clearTimeout(state.danceEndTimer);
+  clearTimeout(state.danceFartJokeTimer);
+  clearInterval(state.danceParticleInterval);
+  // still land on the funny final pose rather than cutting off cold —
+  // skipping should feel snappy, not abrupt
+  finishDancePhase();
+  state.danceEndTimer = setTimeout(endDanceParty, 450);
+}
+
+function endDanceParty(){
+  const ch = state.character;
+  state.dancing = false;
+  clearTimeout(state.danceFlourishTimer);
+  clearTimeout(state.danceFinalTimer);
+  clearTimeout(state.danceEndTimer);
+  clearTimeout(state.danceFartJokeTimer);
+  clearInterval(state.danceParticleInterval);
+  charInner.classList.remove(
+    'dance-'+ch.danceAnimation, 'dance-flourish-'+ch.danceAnimation, 'dance-final-'+ch.danceAnimation,
+    'dance-quirk', 'dance-embarrassed', 'dance-turned'
+  );
+  playArea.classList.remove('dance-zoom');
+  dancePartyBannerEl.classList.remove('show');
+  if(ch.danceShowsArms){ armL.hidden=!ch.hasArms; armR.hidden=!ch.hasArms; }
+  snoutEl.hidden = true;
+  legsEl.hidden = true;
+  rumpEl.hidden = true;
+  bellySwirlEl.hidden = true;
+  state.danceQuirkActive = false;
+  scheduleSpawn(300); // resume normal spawning
+}
+
+/* ============================================================
+   HUD
+   ============================================================ */
+function updateHUD(){
+  heartsEl.textContent = '❤️'.repeat(state.lives) + '🖤'.repeat(START_LIVES-state.lives);
+  levelLabelEl.textContent = 'LEVEL '+state.levelNumber;
+  scoreLabelEl.textContent = 'SCORE: '+state.score;
+  fartCountEl.textContent = state.fartMeter;
+  danceCountEl.textContent = state.danceMeter;
+}
+
+/* ============================================================
+   GAME OVER
+   ============================================================ */
+function triggerGameOver(){
+  // defensive: this can be reached via a setTimeout scheduled 350ms
+  // earlier by loseLife() (so the "MISSED!" popup/panic animation has
+  // time to play first) — if lives were restored in the meantime (a
+  // restart, a future revive power-up, ...) that stale callback must
+  // not still slam the screen to game-over
+  if(state.lives>0) return;
+  state.running=false;
+  clearTimeout(state.spawnTimer);
+  Audio_.play('gameOver');
+  if(state.score > state.highScore){
+    state.highScore = state.score;
+    safeStorageSet(HIGH_SCORE_KEY, String(state.highScore));
+  }
+  document.getElementById('statScore').textContent = state.score;
+  document.getElementById('statHigh').textContent = state.highScore;
+  document.getElementById('statLevel').textContent = state.levelNumber;
+  document.getElementById('statCorrect').textContent = state.stats.correct;
+  document.getElementById('statGolden').textContent = state.stats.golden;
+  document.getElementById('statFarts').textContent = state.stats.farts;
+  const eyebrow = document.getElementById('gameoverEyebrow');
+  eyebrow.textContent = state.score>=state.highScore && state.score>0 ? 'new high score!' : 'nice appetite';
+  showScreen('gameover');
+}
+
+/* ============================================================
+   PASSWORD GATE
+   A casual "keep drive-by visitors out" gate meant for sharing the
+   link publicly (e.g. a GitHub Pages URL). The password is stored
+   here only as a SHA-256 hash so it isn't sitting in plain text in
+   the page source — but this is still a client-side check: anyone
+   who opens dev tools can read the hash and brute-force or bypass
+   it. Treat it as a "please don't wander in", not a lock.
+   To change the password: compute sha256("YOURNEWPASSWORD") (any
+   online tool, or `echo -n YOURNEWPASSWORD | sha256sum` in a
+   terminal) and paste the hex digest below.
+   ============================================================ */
+const PASSWORD_HASH = '08330dffb47c01858fc0f1d80a2564507b0152a445b5fbe298cfd001d31308d7'; // sha256("SNACKTIME")
+const UNLOCK_KEY = 'dontEatThat_unlocked_v1';
+
+async function sha256Hex(str){
+  const enc = new TextEncoder().encode(str);
+  const buf = await crypto.subtle.digest('SHA-256', enc);
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+async function tryUnlock(pw){
+  const normalized = pw.trim().toUpperCase();
+  let hash;
+  try{
+    hash = await sha256Hex(normalized);
+  }catch(e){
+    // no Web Crypto (very old browser, or a non-secure context) — fail
+    // closed rather than silently letting everyone in.
+    return false;
+  }
+  return hash === PASSWORD_HASH;
+}
+
+function enterSite(){
+  safeStorageSet(UNLOCK_KEY, '1');
+  showScreen('start');
+}
+
+/* ============================================================
+   WIRING
+   ============================================================ */
+
+// Mobile browsers (iOS Safari especially) only let a page create/resume
+// its AudioContext from inside a "trusted" user gesture, and which
+// event types count varies — a click on a specific button is not
+// guaranteed to be the very first gesture. So on top of the explicit
+// Music.start() calls below, catch the very first tap/click/key ANY-
+// where on the page and use that to unlock audio too. Cheap and inert
+// once it has fired once.
+let audioUnlocked = false;
+function unlockAudioOnce(){
+  if(audioUnlocked) return;
+  audioUnlocked = true;
+  Audio_.getContext(); // creates the shared AudioContext and resumes it
+  Music.start();
+}
+['pointerdown','touchend','click','keydown'].forEach(evt=>{
+  document.addEventListener(evt, unlockAudioOnce, {capture:true, passive:true});
+});
+
+document.getElementById('passwordForm').addEventListener('submit', (e)=>{
+  e.preventDefault();
+  const input = document.getElementById('passwordInput');
+  const errEl = document.getElementById('passwordError');
+  tryUnlock(input.value).then(ok=>{
+    if(ok){
+      errEl.hidden = true;
+      Audio_.play('levelUp');
+      Music.start();
+      enterSite();
+    } else {
+      errEl.hidden = false;
+      errEl.classList.remove('shake'); void errEl.offsetWidth; errEl.classList.add('shake');
+      Audio_.play('wrongSwallow');
+      input.value='';
+      input.focus();
+    }
+  });
+});
+document.getElementById('btnPlay').addEventListener('click', ()=>{
+  Audio_.play('uiTap');
+  Music.start(); // first user gesture — safe to spin up the AudioContext here
+  showScreen('select');
+});
+document.getElementById('btnPlayAgain').addEventListener('click', ()=>{
+  Audio_.play('uiTap');
+  startGame(state.character);
+});
+document.getElementById('btnChooseAnother').addEventListener('click', ()=>{
+  Audio_.play('uiTap');
+  showScreen('select');
+});
+muteBtn.addEventListener('click', ()=>{
+  const next = !Audio_.isMuted();
+  Audio_.setMuted(next);
+  muteBtn.textContent = next ? '🔇' : '🔊';
+});
+hopBtn.addEventListener('click', triggerHop);
+
+buildCharacterCards();
+updateHUD();
+measurePlayArea();
+
+// Skip the password gate for a returning visitor who already unlocked
+// this browser; otherwise the password screen (marked active in the
+// HTML) is what they see first.
+if(safeStorageGet(UNLOCK_KEY) === '1'){
+  showScreen('start');
+} else {
+  const pwInput = document.getElementById('passwordInput');
+  if(pwInput) pwInput.focus();
+}
+
+// Dev/test hook only — inert unless a test harness sets window.__TEST_MODE__
+// before this script runs. Not used during normal play.
+if(window.__TEST_MODE__){
+  window.__game = { state, startGame, spawnItem, resolveCatch, resolveMiss,
+    loseLife, triggerFart, checkLevelUp, levelForScore, updateHUD,
+    CHARACTERS, ITEMS, LEVELS, HAZARDS, showScreen, Audio_, Music,
+    spawnPattern, spawnFoodPair, spawnHazardWall, createFallingItem,
+    triggerHop, resolveHazardHit, resolveHazardDodge, updateMechanics,
+    computeWindPush, startFrenzy, endFrenzy,
+    WIND_DURATION, FRENZY_DURATION, HOP_DURATION, HOP_COOLDOWN,
+    addDanceEnergy, triggerDanceParty, finishDancePhase, endDanceParty,
+    maybeSkipDance, playDanceFartJoke, DanceMusic,
+    DANCE_METER_MAX, DANCE_PARTY_DURATION, DANCE_SKIP_ELIGIBLE_AT };
+}
+
+})();
+</script>
